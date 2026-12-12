@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import { registerOrganizationAccount } from './organizationController.js';
 
 const signToken = (user) => {
   const secret = process.env.JWT_SECRET;
@@ -51,18 +52,10 @@ export const registerDeveloper = (req, res, next) => {
 };
 
 /**
- * POST /api/auth/register/organization
+ * POST /api/auth/register/organization (US-W19 / DOD-21)
  */
 export const registerOrganization = (req, res, next) => {
-  const { nom, contact, adresse, ville, email, password } = req.body;
-  return registerWithRole(req, res, next, 'organization', {
-    nom,
-    contact,
-    adresse,
-    ville,
-    email,
-    password,
-  });
+  return registerOrganizationAccount(req, res, next);
 };
 
 /**

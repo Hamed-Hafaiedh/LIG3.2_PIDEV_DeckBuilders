@@ -2,6 +2,8 @@ import express from 'express';
 import cors from 'cors';
 import authRoutes from './routes/authRoutes.js';
 import adminUsersRoutes from './routes/adminUsersRoutes.js';
+import developerRoutes from './routes/developerRoutes.js';
+import organizationRoutes from './routes/organizationRoutes.js';
 import { publicSkillRouter, adminSkillRouter } from './routes/skillRoutes.js';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 
@@ -23,6 +25,8 @@ const createApp = () => {
 
   app.use('/api/auth', authRoutes);
   app.use('/api/skills', publicSkillRouter);
+  app.use('/api/developers', developerRoutes);
+  app.use('/api/organizations', organizationRoutes);
   app.use('/api/admin/users', adminUsersRoutes);
   app.use('/api/admin/skills', adminSkillRouter);
 
