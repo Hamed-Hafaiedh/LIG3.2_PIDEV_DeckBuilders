@@ -1,0 +1,60 @@
+.dw-register-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 40px 18px;
+  background: #f3f6fb;
+  color: #172033;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.dw-register-card {
+  width: min(100%, 720px);
+  padding: 36px;
+  background: #fff;
+  border: 1px solid #e3e9f2;
+  border-radius: 18px;
+  box-shadow: 0 18px 55px rgba(26, 44, 75, .09);
+}
+.dw-register-heading { margin-bottom: 28px; }
+.dw-register-eyebrow {
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+.dw-register-heading h1 { margin: 9px 0; font-size: clamp(24px, 4vw, 32px); }
+.dw-register-heading p, .dw-register-login { color: #64748b; }
+.dw-register-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.dw-register-field { display: flex; flex-direction: column; gap: 7px; }
+.dw-register-field label, .dw-register-role span { font-size: 13px; font-weight: 700; color: #334155; }
+.dw-register-field input {
+  width: 100%; box-sizing: border-box; padding: 12px 13px;
+  border: 1px solid #cbd5e1; border-radius: 9px; background: #fff;
+  color: #172033; font: inherit; outline: none;
+}
+.dw-register-field input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, .12); }
+.dw-register-field input[aria-invalid="true"] { border-color: #dc2626; }
+.dw-register-error { color: #b91c1c; font-size: 12px; }
+.dw-register-role {
+  display: flex; justify-content: space-between; align-items: center;
+  margin: 22px 0; padding: 13px 15px; background: #f8fafc;
+  border: 1px solid #e2e8f0; border-radius: 9px;
+}
+.dw-register-role strong { color: #1d4ed8; font-size: 14px; }
+.dw-register-submit {
+  width: 100%; border: 0; border-radius: 9px; padding: 14px;
+  background: #2563eb; color: white; font-size: 15px; font-weight: 750; cursor: pointer;
+}
+.dw-register-submit:hover { background: #1d4ed8; }
+.dw-register-submit:disabled { opacity: .65; cursor: wait; }
+.dw-register-notice { margin: 14px 0; padding: 12px; border-radius: 8px; font-size: 13px; }
+.dw-register-notice.success { color: #166534; background: #dcfce7; }
+.dw-register-notice.error { color: #991b1b; background: #fee2e2; }
+.dw-register-notice.info { color: #1e40af; background: #dbeafe; }
+.dw-register-login { margin: 22px 0 0; text-align: center; font-size: 14px; }
+.dw-register-login button { border: 0; padding: 0; background: none; color: #2563eb; font: inherit; font-weight: 700; cursor: pointer; }
+.dw-register-login button:disabled { color: #94a3b8; cursor: not-allowed; }
+@media (max-width: 600px) {
+  .dw-register-card { padding: 24px 18px; }
+  .dw-register-grid { grid-template-columns: 1fr; }
+}
