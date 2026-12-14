@@ -1,0 +1,35 @@
+.dw-admin-shell {
+  display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh;
+  background: #f4f6fa; color: #172033;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.dw-admin-sidebar {
+  display: flex; flex-direction: column; gap: 4px; padding: 24px 16px;
+  background: #fff; border-right: 1px solid #e2e8f0;
+}
+.dw-admin-brand { color: #2563eb; font-size: 14px; font-weight: 800; letter-spacing: .16em; }
+.dw-admin-area { margin-bottom: 22px; color: #94a3b8; font-size: 12px; }
+.dw-admin-sidebar nav { display: flex; flex-direction: column; gap: 4px; }
+.dw-admin-nav-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px;
+  border: 0; border-radius: 9px; background: none; color: #475569;
+  font: inherit; font-size: 14px; font-weight: 650; text-align: left; cursor: pointer;
+}
+.dw-admin-nav-item:hover { background: #f1f5f9; }
+.dw-admin-nav-item.is-active { background: #eff6ff; color: #1d4ed8; }
+.dw-admin-body { min-width: 0; display: flex; flex-direction: column; }
+.dw-admin-topbar {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  padding: 14px clamp(16px, 3vw, 40px); background: #fff; border-bottom: 1px solid #e2e8f0;
+}
+.dw-admin-crumb { color: #64748b; font-size: 13px; }
+.dw-admin-topbar-right { display: flex; align-items: center; gap: 12px; }
+.dw-admin-user { font-size: 13px; font-weight: 700; }
+.dw-admin-content { padding: 32px clamp(16px, 3vw, 40px); }
+@media (max-width: 800px) {
+  .dw-admin-shell { grid-template-columns: 1fr; }
+  .dw-admin-sidebar { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 16px; border-right: 0; border-bottom: 1px solid #e2e8f0; }
+  .dw-admin-area { display: none; }
+  .dw-admin-sidebar nav { flex-direction: row; }
+  .dw-admin-nav-item { width: auto; }
+}
