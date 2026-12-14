@@ -3,16 +3,17 @@
 // Point central pour la configuration de l'API backend.
 // Pour changer l'URL du backend, modifie uniquement le fichier .env
 // ─────────────────────────────────────────────────────────────
-import axios from 'axios';
+import axios from "axios";
 
 // Récupère l'URL depuis la variable d'environnement Vite
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 
 // Crée une instance Axios pré-configurée
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
   },
 });
 
@@ -20,13 +21,13 @@ const api = axios.create({
 // Ajoute automatiquement le token JWT à chaque requête si disponible
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem("token");
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
 // ─── Intercepteur de réponse ───────────────────────────────────
@@ -38,23 +39,24 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       // Token invalide ou expiré → on vide le localStorage
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
       // Dispatche un événement custom intercepté par AuthContext
-      window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+      window.dispatchEvent(new CustomEvent("auth:unauthorized"));
     }
     return Promise.reject(error);
-  }
+  },
 );
 
 // Helper centralisé pour extraire un message d'erreur clair (réseau vs backend)
 const getApiErrorMessage = (err, fallbackMessage) => {
   if (!err.response) {
-    return 'Impossible de contacter le serveur. Vérifiez que le backend est démarré.';
+    return "Impossible de contacter le serveur. Vérifiez que le backend est démarré.";
   }
-  return err.response?.data?.message || err.response?.data?.error || fallbackMessage;
+  return (
+    err.response?.data?.message || err.response?.data?.error || fallbackMessage
+  );
 };
 
 export default api;
 export { API_BASE_URL, getApiErrorMessage };
-

@@ -4,8 +4,8 @@
 // Si l'utilisateur n'est pas connecté → redirige vers /login
 // Si un rôle est requis et ne correspond pas → redirige vers /unauthorized
 // ─────────────────────────────────────────────────────────────
-import { Navigate, Outlet } from 'react-router-dom';
-import { useAuth } from '../../hooks/useAuth';
+import { Navigate, Outlet } from "react-router-dom";
+import { useAuth } from "../../hooks/useAuth";
 
 // Props :
 //   requiredRole (optionnel) : 'developer' | 'organization' | 'admin'
@@ -27,4 +27,3 @@ const ProtectedRoute = ({ requiredRole }) => {
 };
 
 export default ProtectedRoute;
-

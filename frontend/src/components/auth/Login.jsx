@@ -1,57 +1,55 @@
-// src/components/auth/Login.jsx
-// ─────────────────────────────────────────────────────────────
-// Page de connexion DevOnDeck
-// ─────────────────────────────────────────────────────────────
-import { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Mail, AlertCircle, CheckCircle2 } from 'lucide-react';
-import { useAuth } from '../../hooks/useAuth';
-import { getApiErrorMessage } from '../../api/apiConfig';
-import { validateCredentials } from '../../utils/validation';
-import AuthLayout from './AuthLayout';
-import { InputField, PasswordField } from '../common/FormFields';
+import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Mail } from "lucide-react";
+import { useAuth } from "../../hooks/useAuth";
+import { getApiErrorMessage } from "../../api/apiConfig";
+import { validateCredentials } from "../../utils/validation";
+import Alert from "../common/Alert";
+import AuthLayout from "./AuthLayout";
+import { InputField, PasswordField } from "../common/FormFields";
 
-// Redirection selon le rôle retourné par le backend
 const ROLE_ROUTES = {
-  developer: '/dashboard/developer',
-  organization: '/dashboard/organization',
-  admin: '/dashboard/admin',
+  developer: "/dashboard/developer",
+  organization: "/dashboard/organization",
+  admin: "/dashboard/admin",
 };
 
 const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
-
-  const [formData, setFormData] = useState({ email: '', password: '' });
+  const [formData, setFormData] = useState({ email: "", password: "" });
   const [errors, setErrors] = useState({});
-  const [apiError, setApiError] = useState('');
+  const [apiError, setApiError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const successMessage = location.state?.successMessage ?? '';
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: '' }));
-    if (apiError) setApiError('');
+  const handleChange = ({ target: { name, value } }) => {
+    setFormData((previous) => ({ ...previous, [name]: value }));
+    setErrors((previous) => ({ ...previous, [name]: "" }));
+    setApiError("");
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     const validationErrors = validateCredentials(formData);
-    if (Object.keys(validationErrors).length > 0) {
+    if (Object.keys(validationErrors).length) {
       setErrors(validationErrors);
       return;
     }
-
     setLoading(true);
-    setApiError('');
+    setApiError("");
     try {
       const data = await login(formData.email, formData.password);
-      navigate(ROLE_ROUTES[data.user?.role] || '/');
-    } catch (err) {
-      setApiError(getApiErrorMessage(err, 'Identifiants incorrects. Veuillez réessayer.'));
+      navigate(ROLE_ROUTES[data.user?.role] || "/unauthorized", {
+        replace: true,
+      });
+    } catch (error) {
+      setApiError(
+        getApiErrorMessage(
+          error,
+          "Identifiants incorrects. Veuillez réessayer.",
+        ),
+      );
     } finally {
       setLoading(false);
     }
@@ -59,20 +57,10 @@ const Login = () => {
 
   return (
     <AuthLayout title="Connexion">
-      {successMessage && (
-        <div className="alert alert-success" role="status">
-          <CheckCircle2 size={18} style={{ flexShrink: 0 }} aria-hidden="true" />
-          <span>{successMessage}</span>
-        </div>
+      {location.state?.successMessage && (
+        <Alert type="success">{location.state.successMessage}</Alert>
       )}
-
-      {apiError && (
-        <div className="alert alert-error" role="alert">
-          <AlertCircle size={18} style={{ flexShrink: 0 }} aria-hidden="true" />
-          <span>{apiError}</span>
-        </div>
-      )}
-
+      {apiError && <Alert>{apiError}</Alert>}
       <form onSubmit={handleSubmit} noValidate>
         <InputField
           id="email"
@@ -86,7 +74,6 @@ const Login = () => {
           placeholder="votre@email.com"
           autoComplete="email"
         />
-
         <PasswordField
           id="password"
           name="password"
@@ -94,24 +81,34 @@ const Login = () => {
           value={formData.password}
           onChange={handleChange}
           error={errors.password}
-          placeholder="••••••••"
+          placeholder="Votre mot de passe"
           autoComplete="current-password"
         />
-
-        <div style={{ textAlign: 'right', marginBottom: '20px', marginTop: '-8px' }}>
-          <Link to="/forgot-password" style={{ fontSize: '13px' }}>
+        <div className="mb-5 text-right">
+          <Link
+            className="text-sm font-semibold text-brand-800 hover:text-accent-dark hover:underline"
+            to="/forgot-password"
+          >
             Mot de passe oublié ?
           </Link>
         </div>
-
-        <button type="submit" className="btn-primary" disabled={loading}>
-          {loading ? <><div className="spinner" aria-hidden="true" /> Connexion en cours…</> : 'Se connecter'}
+        <button
+          type="submit"
+          disabled={loading}
+          className="flex w-full items-center justify-center rounded-xl bg-brand-800 px-4 py-3.5 font-bold text-white shadow-lg shadow-brand-900/15 transition hover:bg-brand-700 focus:outline-none focus:ring-4 focus:ring-cyan-100 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {loading ? "Connexion en cours…" : "Se connecter"}
         </button>
       </form>
-
-      <div className="auth-footer-links">
-        Pas encore de compte ? <Link to="/register">Créer un compte</Link>
-      </div>
+      <p className="mt-6 text-center text-sm text-slate-500">
+        Pas encore de compte ?{" "}
+        <Link
+          className="font-bold text-brand-800 hover:text-accent-dark hover:underline"
+          to="/register"
+        >
+          Créer un compte
+        </Link>
+      </p>
     </AuthLayout>
   );
 };

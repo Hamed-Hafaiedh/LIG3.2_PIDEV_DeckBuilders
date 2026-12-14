@@ -1,89 +1,50 @@
-// src/pages/OrganizationDashboard.jsx
-// ─────────────────────────────────────────────────────────────
-// Tableau de bord de l'Organisation (page protégée)
-// ─────────────────────────────────────────────────────────────
-import { useNavigate } from 'react-router-dom';
-import { Code2, Building2, LogOut } from 'lucide-react';
-import { useAuth } from '../hooks/useAuth';
+import { Building2, BriefcaseBusiness, ClipboardList } from "lucide-react";
+import DashboardLayout from "../components/common/DashboardLayout";
+import { useAuth } from "../hooks/useAuth";
 
 const OrganizationDashboard = () => {
-  const { currentUser, logout } = useAuth();
-  const navigate = useNavigate();
-
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
+  const { currentUser } = useAuth();
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      background: 'var(--color-bg)',
-      fontFamily: 'var(--font-family)',
-    }}>
-      {/* Barre de navigation */}
-      <nav style={{
-        background: 'var(--color-primary)',
-        color: 'white',
-        padding: '16px 32px',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-      }}>
-        <span style={{ fontWeight: 800, fontSize: '20px', display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-          <Code2 size={22} color="#00d4ff" aria-hidden="true" />
-          <span>Dev<span style={{ color: '#00d4ff' }}>OnDeck</span></span>
-        </span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <span style={{ fontSize: '14px', opacity: 0.9, display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <Building2 size={16} aria-hidden="true" />
-            {currentUser?.nom}
-          </span>
-          <button
-            onClick={handleLogout}
-            style={{
-              background: 'rgba(255,255,255,0.12)',
-              border: '1px solid rgba(255,255,255,0.28)',
-              color: 'white',
-              padding: '8px 14px',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              fontSize: '13px',
-              fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-            }}
-          >
-            <LogOut size={15} aria-hidden="true" />
-            Déconnexion
-          </button>
+    <DashboardLayout
+      title="Espace organisation"
+      subtitle="Votre compte organisation est prêt pour la suite du projet."
+      icon={Building2}
+    >
+      <div className="grid gap-5 md:grid-cols-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <BriefcaseBusiness className="mb-4 text-accent-dark" />
+          <p className="text-sm text-slate-500">Profil organisation</p>
+          <p className="mt-1 font-bold text-brand-900">
+            {currentUser?.nom || "Votre organisation"}
+          </p>
         </div>
-      </nav>
-
-      {/* Contenu */}
-      <main style={{ padding: '48px 32px', textAlign: 'center' }}>
-        <h1 style={{ color: 'var(--color-primary)', fontSize: '28px', marginBottom: '12px' }}>
-          Bienvenue, {currentUser?.nom}
-        </h1>
-        <p style={{ color: 'var(--color-text-light)', fontSize: '16px' }}>
-          Votre espace organisation est prêt.
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <ClipboardList className="mb-4 text-accent-dark" />
+          <p className="text-sm text-slate-500">Fonctionnalités disponibles</p>
+          <p className="mt-1 font-bold text-brand-900">
+            Préparation des offres
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <Building2 className="mb-4 text-accent-dark" />
+          <p className="text-sm text-slate-500">Adresse e-mail</p>
+          <p className="mt-1 break-all font-bold text-brand-900">
+            {currentUser?.email}
+          </p>
+        </div>
+      </div>
+      <section className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
+        <h2 className="text-lg font-bold text-brand-900">
+          Votre espace est configuré
+        </h2>
+        <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-slate-500">
+          La création et l’authentification des organisations sont couvertes par
+          le Sprint 1. La gestion des postes sera ajoutée dans un sprint
+          ultérieur.
         </p>
-        <div style={{
-          padding: '24px',
-          background: 'white',
-          borderRadius: '12px',
-          boxShadow: '0 2px 12px rgba(0,0,0,0.08)',
-          maxWidth: '480px',
-          margin: '32px auto 0',
-          textAlign: 'left',
-        }}>
-          <h3 style={{ color: 'var(--color-primary)', marginBottom: '12px' }}>Vos informations</h3>
-          <p><strong>Rôle :</strong> {currentUser?.role}</p>
-          <p><strong>E-mail :</strong> {currentUser?.email}</p>
-        </div>
-      </main>
-    </div>
+      </section>
+    </DashboardLayout>
   );
 };
 

@@ -1,65 +1,75 @@
-// src/components/auth/Register.jsx
-// ─────────────────────────────────────────────────────────────
-// Page d'inscription : choix entre Développeur et Organisation
-// ─────────────────────────────────────────────────────────────
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Terminal, Building2 } from 'lucide-react';
-import AuthLayout from './AuthLayout';
-import DeveloperRegister from './DeveloperRegister';
-import OrganizationRegister from './OrganizationRegister';
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Building2, Terminal } from "lucide-react";
+import AuthLayout from "./AuthLayout";
+import DeveloperRegister from "./DeveloperRegister";
+import OrganizationRegister from "./OrganizationRegister";
 
 const Register = () => {
   const [selectedType, setSelectedType] = useState(null);
+  const isDeveloper = selectedType === "developer";
 
   return (
     <AuthLayout>
       {!selectedType ? (
         <>
-          <h2 className="auth-title">Créer un compte</h2>
-          <p style={{ textAlign: 'center', color: 'var(--color-text-light)', fontSize: '14px', marginBottom: '24px' }}>
+          <h1 className="mb-2 text-center text-2xl font-bold text-brand-900">
+            Créer un compte
+          </h1>
+          <p className="mb-6 text-center text-sm text-slate-500">
             Choisissez votre type de compte pour commencer
           </p>
-
-          <div className="account-type-selector">
-            <button className="account-type-btn" onClick={() => setSelectedType('developer')} type="button">
-              <Terminal size={28} strokeWidth={1.8} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
-              <span>Développeur</span>
-              <span style={{ fontSize: '11px', color: 'var(--color-text-light)', fontWeight: 400 }}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => setSelectedType("developer")}
+              className="group rounded-2xl border-2 border-slate-200 bg-slate-50 p-5 text-center transition hover:border-accent hover:bg-white focus:outline-none focus:ring-4 focus:ring-cyan-100"
+            >
+              <Terminal className="mx-auto mb-3 text-brand-800" size={32} />
+              <span className="block font-bold text-brand-900">
+                Développeur
+              </span>
+              <span className="mt-1 block text-xs text-slate-500">
                 Trouvez des missions
               </span>
             </button>
-
-            <button className="account-type-btn" onClick={() => setSelectedType('organization')} type="button">
-              <Building2 size={28} strokeWidth={1.8} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
-              <span>Organisation</span>
-              <span style={{ fontSize: '11px', color: 'var(--color-text-light)', fontWeight: 400 }}>
+            <button
+              type="button"
+              onClick={() => setSelectedType("organization")}
+              className="group rounded-2xl border-2 border-slate-200 bg-slate-50 p-5 text-center transition hover:border-accent hover:bg-white focus:outline-none focus:ring-4 focus:ring-cyan-100"
+            >
+              <Building2 className="mx-auto mb-3 text-brand-800" size={32} />
+              <span className="block font-bold text-brand-900">
+                Organisation
+              </span>
+              <span className="mt-1 block text-xs text-slate-500">
                 Recrutez des talents
               </span>
             </button>
           </div>
         </>
-      ) : selectedType === 'developer' ? (
-        <>
-          <h2 className="auth-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-            <Terminal size={20} aria-hidden="true" />
-            Compte Développeur
-          </h2>
-          <DeveloperRegister onBack={() => setSelectedType(null)} />
-        </>
       ) : (
         <>
-          <h2 className="auth-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-            <Building2 size={20} aria-hidden="true" />
-            Compte Organisation
-          </h2>
-          <OrganizationRegister onBack={() => setSelectedType(null)} />
+          <h1 className="mb-6 flex items-center justify-center gap-2 text-center text-2xl font-bold text-brand-900">
+            {isDeveloper ? <Terminal size={22} /> : <Building2 size={22} />}
+            {isDeveloper ? "Compte développeur" : "Compte organisation"}
+          </h1>
+          {isDeveloper ? (
+            <DeveloperRegister onBack={() => setSelectedType(null)} />
+          ) : (
+            <OrganizationRegister onBack={() => setSelectedType(null)} />
+          )}
         </>
       )}
-
-      <div className="auth-footer-links">
-        Déjà un compte ? <Link to="/login">Se connecter</Link>
-      </div>
+      <p className="mt-6 text-center text-sm text-slate-500">
+        Déjà un compte ?{" "}
+        <Link
+          className="font-bold text-brand-800 hover:text-accent-dark hover:underline"
+          to="/login"
+        >
+          Se connecter
+        </Link>
+      </p>
     </AuthLayout>
   );
 };

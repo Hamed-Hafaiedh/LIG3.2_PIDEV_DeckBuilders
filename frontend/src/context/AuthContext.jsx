@@ -8,21 +8,34 @@
 //   - logout()    : fonction de déconnexion
 //   - isAuthenticated : booléen
 // ─────────────────────────────────────────────────────────────
-import { createContext, useState, useEffect } from 'react';
-import authService from '../services/authService';
+import { createContext, useEffect, useState } from "react";
+import authService from "../services/authService";
 
 // 1. Créer le contexte
 const AuthContext = createContext(null);
 
+const getStoredUser = () => {
+  const savedUser = localStorage.getItem("user");
+
+  if (!savedUser) return null;
+
+  try {
+    return JSON.parse(savedUser);
+  } catch {
+    localStorage.removeItem("user");
+    localStorage.removeItem("token");
+    return null;
+  }
+};
+
 // 2. Provider : enveloppe toute l'application dans App.jsx
 export const AuthProvider = ({ children }) => {
   // Charge l'utilisateur depuis le localStorage si déjà connecté
-  const [currentUser, setCurrentUser] = useState(() => {
-    const savedUser = localStorage.getItem('user');
-    return savedUser ? JSON.parse(savedUser) : null;
-  });
+  const [currentUser, setCurrentUser] = useState(getStoredUser);
 
-  const [token, setToken] = useState(() => localStorage.getItem('token') || null);
+  const [token, setToken] = useState(
+    () => localStorage.getItem("token") || null,
+  );
   const [loading, setLoading] = useState(false);
 
   // Vérifie si l'utilisateur est authentifié
@@ -35,8 +48,9 @@ export const AuthProvider = ({ children }) => {
       setToken(null);
       setCurrentUser(null);
     };
-    window.addEventListener('auth:unauthorized', handleUnauthorized);
-    return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
+    window.addEventListener("auth:unauthorized", handleUnauthorized);
+    return () =>
+      window.removeEventListener("auth:unauthorized", handleUnauthorized);
   }, []);
 
   // ── Connexion ────────────────────────────────────────────
@@ -46,8 +60,8 @@ export const AuthProvider = ({ children }) => {
       const data = await authService.login(email, password);
 
       // Sauvegarde le token et l'utilisateur dans le localStorage
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user));
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("user", JSON.stringify(data.user));
 
       setToken(data.token);
       setCurrentUser(data.user);
@@ -79,4 +93,3 @@ export const AuthProvider = ({ children }) => {
 };
 
 export default AuthContext;
-

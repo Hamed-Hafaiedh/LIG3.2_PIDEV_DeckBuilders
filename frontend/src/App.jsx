@@ -1,56 +1,54 @@
-// src/App.jsx
-// ─────────────────────────────────────────────────────────────
-// Composant racine : configure le routage React Router v6
-// et enveloppe l'app dans le AuthProvider (contexte global)
-// ─────────────────────────────────────────────────────────────
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
-import ProtectedRoute from './components/common/ProtectedRoute';
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
+import ProtectedRoute from "./components/common/ProtectedRoute";
+import Login from "./components/auth/Login";
+import Register from "./components/auth/Register";
+import ForgotPassword from "./pages/ForgotPassword";
+import AdminDashboard from "./pages/AdminDashboard";
+import DeveloperDashboard from "./pages/DeveloperDashboard";
+import OrganizationDashboard from "./pages/OrganizationDashboard";
 
-// Pages d'authentification
-import Login from './components/auth/Login';
-import Register from './components/auth/Register';
-import ForgotPassword from './pages/ForgotPassword';
+const Unauthorized = () => (
+  <div className="grid min-h-screen place-items-center bg-slate-50 px-4 text-center">
+    <div>
+      <h1 className="text-2xl font-bold text-brand-900">Accès non autorisé</h1>
+      <p className="mt-2 text-slate-500">
+        Vous n'avez pas les droits pour accéder à cette page.
+      </p>
+      <a
+        className="mt-5 inline-block rounded-xl bg-brand-800 px-4 py-3 text-sm font-bold text-white"
+        href="/login"
+      >
+        Retour à la connexion
+      </a>
+    </div>
+  </div>
+);
 
-// Dashboards (pages simples pour l'instant, à compléter)
-import DeveloperDashboard from './pages/DeveloperDashboard';
-import OrganizationDashboard from './pages/OrganizationDashboard';
-
-function App() {
-  return (
-    // AuthProvider rend le contexte d'authentification disponible partout
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          {/* ── Routes publiques ─────────────────────────────── */}
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-
-          {/* ── Routes protégées Développeur ─────────────────── */}
-          <Route element={<ProtectedRoute requiredRole="developer" />}>
-            <Route path="/dashboard/developer" element={<DeveloperDashboard />} />
-          </Route>
-
-          {/* ── Routes protégées Organisation ────────────────── */}
-          <Route element={<ProtectedRoute requiredRole="organization" />}>
-            <Route path="/dashboard/organization" element={<OrganizationDashboard />} />
-          </Route>
-
-          {/* ── Page non autorisée ────────────────────────────── */}
-          <Route path="/unauthorized" element={
-            <div style={{ textAlign: 'center', padding: '60px', fontFamily: 'var(--font-family)' }}>
-              <h2 style={{ color: 'var(--color-primary)', marginBottom: '8px' }}>Accès non autorisé</h2>
-              <p style={{ color: 'var(--color-text-light)' }}>Vous n'avez pas les droits pour accéder à cette page.</p>
-            </div>
-          } />
-
-          {/* ── Redirection par défaut → Login ─────────────────── */}
-          <Route path="*" element={<Navigate to="/login" replace />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
-  );
-}
+const App = () => (
+  <AuthProvider>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route element={<ProtectedRoute requiredRole="developer" />}>
+          <Route path="/dashboard/developer" element={<DeveloperDashboard />} />
+        </Route>
+        <Route element={<ProtectedRoute requiredRole="organization" />}>
+          <Route
+            path="/dashboard/organization"
+            element={<OrganizationDashboard />}
+          />
+        </Route>
+        <Route element={<ProtectedRoute requiredRole="admin" />}>
+          <Route path="/dashboard/admin" element={<AdminDashboard />} />
+        </Route>
+        <Route path="/unauthorized" element={<Unauthorized />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    </BrowserRouter>
+  </AuthProvider>
+);
 
 export default App;

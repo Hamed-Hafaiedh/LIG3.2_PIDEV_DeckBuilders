@@ -1,16 +1,38 @@
-# React + Vite
+# DevOnDeck — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Frontend React/Vite de DevOnDeck, limité aux fonctionnalités du Sprint 1 :
 
-Currently, two official plugins are available:
+- création de compte et authentification développeur/organisation ;
+- authentification administrateur et déconnexion ;
+- création du profil professionnel développeur avec 5 langages et des compétences supplémentaires ;
+- consultation/suspension/réactivation des utilisateurs par l’administrateur ;
+- gestion du référentiel des compétences par l’administrateur.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Lancer le projet
 
-## React Compiler
+```bash
+npm install
+npm run dev
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+L’API est configurée avec `VITE_API_BASE_URL` et utilise par défaut `http://localhost:5000/api`.
 
-## Expanding the Oxlint configuration
+## Vérifications
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+```bash
+npm run lint
+npm run build
+```
+
+## Organisation
+
+```text
+src/
+├── api/          # Client Axios et intercepteurs
+├── components/   # Composants réutilisables et formulaires d’authentification
+├── context/      # État global d’authentification
+├── hooks/        # Hooks React partagés
+├── pages/        # Écrans par rôle et pages publiques
+├── services/     # Appels API par domaine métier
+└── utils/        # Validation et fonctions utilitaires
+```
