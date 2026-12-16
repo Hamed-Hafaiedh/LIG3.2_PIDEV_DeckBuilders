@@ -18,92 +18,57 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.devondeck.devondeck.model.Competence;
-import com.devondeck.devondeck.model.Developpeur;
-import com.devondeck.devondeck.model.Organisation;
-import com.devondeck.devondeck.model.StatutCompte;
-import com.devondeck.devondeck.model.Utilisateur;
-import com.devondeck.devondeck.repository.CompetenceRepository;
-import com.devondeck.devondeck.repository.UtilisateurRepository;
+import com.devondeck.devondeck.service.AdminService;
 
 @RestController
 @RequestMapping("/admin")
 public class AdminController {
 
-    private final UtilisateurRepository utilisateurRepository;
-    private final CompetenceRepository competenceRepository;
+    private final AdminService adminService;
 
-    public AdminController(
-            UtilisateurRepository utilisateurRepository,
-            CompetenceRepository competenceRepository) {
-        this.utilisateurRepository = utilisateurRepository;
-        this.competenceRepository = competenceRepository;
+    public AdminController(AdminService adminService) {
+        this.adminService = adminService;
     }
 
     @GetMapping("/users")
-    public Map<String, List<UserView>> getUsers() {
-        return Map.of("users", utilisateurRepository.findAll().stream().map(this::toUserView).toList());
+    public Map<String, List<AdminService.UserView>> getUsers() {
+        return Map.of("users", adminService.getUsers());
     }
 
     @PatchMapping("/users/{id}/status")
     public ResponseEntity<?> updateUserStatus(
             @PathVariable String id,
             @Valid @RequestBody StatusRequest request) {
-        Utilisateur user = utilisateurRepository.findById(id).orElse(null);
+        AdminService.UserView user = adminService.updateUserStatus(id, request.active());
         if (user == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(Map.of("message", "Utilisateur introuvable."));
         }
-
-        user.setStatut(request.active() ? StatutCompte.ACTIF : StatutCompte.SUSPENDU);
-        utilisateurRepository.save(user);
-        return ResponseEntity.ok(toUserView(user));
+        return ResponseEntity.ok(user);
     }
 
     @GetMapping("/skills")
-    public Map<String, List<SkillView>> getSkills() {
-        return Map.of("skills", competenceRepository.findAll().stream().map(this::toSkillView).toList());
+    public Map<String, List<AdminService.SkillView>> getSkills() {
+        return Map.of("skills", adminService.getSkills());
     }
 
     @PostMapping("/skills")
-    public ResponseEntity<SkillView> createSkill(@Valid @RequestBody CreateSkillRequest request) {
-        Competence competence = new Competence();
-        competence.setNom(request.name().trim());
-        return ResponseEntity.status(HttpStatus.CREATED).body(toSkillView(competenceRepository.save(competence)));
+    public ResponseEntity<AdminService.SkillView> createSkill(@Valid @RequestBody CreateSkillRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(adminService.createSkill(request.name()));
     }
 
     @DeleteMapping("/skills/{id}")
     public ResponseEntity<?> deleteSkill(@PathVariable String id) {
-        if (!competenceRepository.existsById(id)) {
+        if (!adminService.deleteSkill(id)) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(Map.of("message", "Compétence introuvable."));
         }
-        competenceRepository.deleteById(id);
         return ResponseEntity.noContent().build();
-    }
-
-    private UserView toUserView(Utilisateur user) {
-        String role = user instanceof Developpeur ? "developer"
-                : user instanceof Organisation ? "organization" : "user";
-        String name = user instanceof Developpeur developer
-                ? (developer.getPrenom() + " " + developer.getNom()).trim()
-                : user instanceof Organisation organization ? organization.getNomOrganisation() : user.getEmail();
-        return new UserView(user.getId(), name, user.getEmail(), role, user.getStatut() == StatutCompte.ACTIF);
-    }
-
-    private SkillView toSkillView(Competence competence) {
-        return new SkillView(competence.getId(), competence.getNom());
     }
 
     public record StatusRequest(@NotNull Boolean active) {
     }
 
     public record CreateSkillRequest(@NotBlank String name) {
-    }
-
-    public record UserView(String id, String name, String email, String role, boolean active) {
-    }
-
-    public record SkillView(String id, String name) {
     }
 }
