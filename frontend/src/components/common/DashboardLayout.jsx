@@ -40,6 +40,24 @@ const DashboardLayout = ({
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
           <Brand />
           <div className="flex items-center gap-3">
+            {role === "developer" && (
+              <nav className="hidden items-center gap-2 md:flex" aria-label="Navigation développeur">
+                <button
+                  type="button"
+                  onClick={() => navigate("/dashboard/developer")}
+                  className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-200 hover:bg-white/10"
+                >
+                  Tableau de bord
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("/dashboard/developer/profil")}
+                  className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-200 hover:bg-white/10"
+                >
+                  Profil professionnel
+                </button>
+              </nav>
+            )}
             <div className="hidden items-center gap-2 text-right sm:flex">
               <RoleIcon size={17} className="text-accent" />
               <div>

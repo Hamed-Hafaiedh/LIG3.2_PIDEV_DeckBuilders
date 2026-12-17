@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.devondeck.devondeck.dto.ProfilProfessionnelDTO;
 import com.devondeck.devondeck.model.Developpeur;
 import com.devondeck.devondeck.model.Profil;
 import com.devondeck.devondeck.repository.ProfilRepository;
@@ -30,6 +31,19 @@ public class DeveloperService {
 
         Profil profile = findOrCreateProfile(developer.getId());
         return toResponse(profile);
+    }
+
+    public ProfilProfessionnelDTO getProfilProfessionnel(String email) {
+        Developpeur developer = findDeveloper(email);
+        if (developer == null) {
+            return null;
+        }
+
+        Profil profile = findOrCreateProfile(developer.getId());
+        return new ProfilProfessionnelDTO(
+                profile.getBiographie(),
+                safeList(profile.getLangagesPrincipaux()),
+                safeList(profile.getCompetencesSupplementaires()));
     }
 
     public ProfileResponse updateProfile(
