@@ -72,6 +72,16 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // ── Mise à jour locale de l'utilisateur connecté ─────────
+  const updateCurrentUser = (updatedFields) => {
+    setCurrentUser((previous) => {
+      if (!previous) return previous;
+      const nextUser = { ...previous, ...updatedFields };
+      localStorage.setItem("user", JSON.stringify(nextUser));
+      return nextUser;
+    });
+  };
+
   // ── Déconnexion ──────────────────────────────────────────
   const logout = () => {
     authService.logout();
@@ -87,6 +97,7 @@ export const AuthProvider = ({ children }) => {
     loading,
     login,
     logout,
+    updateCurrentUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

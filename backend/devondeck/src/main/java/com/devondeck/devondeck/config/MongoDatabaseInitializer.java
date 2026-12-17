@@ -16,8 +16,11 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import com.devondeck.devondeck.model.Administrateur;
+import com.devondeck.devondeck.model.Competence;
 import com.devondeck.devondeck.model.StatutCompte;
+import com.devondeck.devondeck.model.TypeCompetence;
 import com.devondeck.devondeck.repository.AdministrateurRepository;
+import com.devondeck.devondeck.repository.CompetenceRepository;
 
 /**
  * Crée les collections du sprint 1 quand MongoDB est disponible.
@@ -31,16 +34,19 @@ public class MongoDatabaseInitializer {
 
     private final MongoTemplate mongoTemplate;
     private final AdministrateurRepository administrateurRepository;
+    private final CompetenceRepository competenceRepository;
     private final String adminEmail;
     private final String adminPassword;
 
     public MongoDatabaseInitializer(
             MongoTemplate mongoTemplate,
             AdministrateurRepository administrateurRepository,
+            CompetenceRepository competenceRepository,
             @Value("${devondeck.admin.email:}") String adminEmail,
             @Value("${devondeck.admin.password:}") String adminPassword) {
         this.mongoTemplate = mongoTemplate;
         this.administrateurRepository = administrateurRepository;
+        this.competenceRepository = competenceRepository;
         this.adminEmail = adminEmail;
         this.adminPassword = adminPassword;
     }
@@ -51,6 +57,7 @@ public class MongoDatabaseInitializer {
             createCollectionsIfMissing();
             createUniqueIndexes();
             createAdminIfConfigured();
+            seedDefaultCompetencesIfEmpty();
         } catch (DataAccessException exception) {
             // Le serveur peut être démarré avant MongoDB en environnement local.
             // La prochaine opération de persistance créera les collections automatiquement.
@@ -98,5 +105,37 @@ public class MongoDatabaseInitializer {
                 .ensureIndex(new Index().on("email", Direction.ASC).unique());
         mongoTemplate.indexOps("profils")
                 .ensureIndex(new Index().on("developpeurId", Direction.ASC).unique());
+    }
+
+    private void seedDefaultCompetencesIfEmpty() {
+        if (competenceRepository.count() > 0) {
+            return;
+        }
+
+        List<Competence> defaults = List.of(
+                createCompetence("Java", TypeCompetence.LANGAGE),
+                createCompetence("Python", TypeCompetence.LANGAGE),
+                createCompetence("JavaScript", TypeCompetence.LANGAGE),
+                createCompetence("TypeScript", TypeCompetence.LANGAGE),
+                createCompetence("C#", TypeCompetence.LANGAGE),
+                createCompetence("PHP", TypeCompetence.LANGAGE),
+                createCompetence("Go", TypeCompetence.LANGAGE),
+                createCompetence("Spring Boot", TypeCompetence.FRAMEWORK),
+                createCompetence("Angular", TypeCompetence.FRAMEWORK),
+                createCompetence("Vue.js", TypeCompetence.FRAMEWORK),
+                createCompetence("Django", TypeCompetence.FRAMEWORK),
+                createCompetence("React", TypeCompetence.BIBLIOTHEQUE),
+                createCompetence("Tailwind CSS", TypeCompetence.BIBLIOTHEQUE),
+                createCompetence("JUnit", TypeCompetence.BIBLIOTHEQUE));
+
+        competenceRepository.saveAll(defaults);
+        LOGGER.info("Catalogue initial de {} compétences créé.", defaults.size());
+    }
+
+    private Competence createCompetence(String nom, TypeCompetence type) {
+        Competence competence = new Competence();
+        competence.setNom(nom);
+        competence.setType(type);
+        return competence;
     }
 }
