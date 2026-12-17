@@ -12,10 +12,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.devondeck.devondeck.dto.ProfilProfessionnelDTO;
 import com.devondeck.devondeck.service.DeveloperService;
 
 @RestController
-@RequestMapping("/developers")
+@RequestMapping({"/developers", "/developpeurs"})
 public class DeveloperController {
 
     private final DeveloperService developerService;
@@ -31,6 +32,15 @@ public class DeveloperController {
             return profileNotFoundResponse();
         }
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/me/profil")
+    public ResponseEntity<?> getProfilProfessionnel(Authentication authentication) {
+        ProfilProfessionnelDTO profil = developerService.getProfilProfessionnel(authentication.getName());
+        if (profil == null) {
+            return profileNotFoundResponse();
+        }
+        return ResponseEntity.ok(profil);
     }
 
     @PutMapping("/profile")

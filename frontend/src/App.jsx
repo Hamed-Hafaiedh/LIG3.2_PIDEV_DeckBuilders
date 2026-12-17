@@ -6,6 +6,7 @@ import Register from "./components/auth/Register";
 import ForgotPassword from "./pages/ForgotPassword";
 import AdminDashboard from "./pages/AdminDashboard";
 import DeveloperDashboard from "./pages/DeveloperDashboard";
+import ProfessionalProfile from "./pages/ProfessionalProfile";
 import OrganizationDashboard from "./pages/OrganizationDashboard";
 
 const Unauthorized = () => (
@@ -34,6 +35,7 @@ const App = () => (
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route element={<ProtectedRoute requiredRole="developer" />}>
           <Route path="/dashboard/developer" element={<DeveloperDashboard />} />
+          <Route path="/dashboard/developer/profil" element={<ProfessionalProfile />} />
         </Route>
         <Route element={<ProtectedRoute requiredRole="organization" />}>
           <Route
