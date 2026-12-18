@@ -1,8 +1,11 @@
 package com.devondeck.devondeck.service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import org.springframework.data.domain.Page;
@@ -13,22 +16,89 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 
-import com.devondeck.devondeck.dto.PosteResumeDTO;
 import com.devondeck.devondeck.dto.PosteDetailDTO;
+import com.devondeck.devondeck.dto.PosteResumeDTO;
 import com.devondeck.devondeck.model.Competence;
 import com.devondeck.devondeck.model.ExigenceCompetence;
+import com.devondeck.devondeck.model.Organisation;
 import com.devondeck.devondeck.model.Poste;
+import com.devondeck.devondeck.model.StatutExigence;
+import com.devondeck.devondeck.model.Utilisateur;
+import com.devondeck.devondeck.repository.CompetenceRepository;
 import com.devondeck.devondeck.repository.PosteRepository;
+import com.devondeck.devondeck.repository.UtilisateurRepository;
 
 @Service
 public class PosteService {
 
     private final MongoTemplate mongoTemplate;
     private final PosteRepository posteRepository;
+    private final CompetenceRepository competenceRepository;
+    private final UtilisateurRepository utilisateurRepository;
 
-    public PosteService(MongoTemplate mongoTemplate, PosteRepository posteRepository) {
+    public PosteService(
+            MongoTemplate mongoTemplate,
+            PosteRepository posteRepository,
+            CompetenceRepository competenceRepository,
+            UtilisateurRepository utilisateurRepository) {
         this.mongoTemplate = mongoTemplate;
         this.posteRepository = posteRepository;
+        this.competenceRepository = competenceRepository;
+        this.utilisateurRepository = utilisateurRepository;
+    }
+
+    // Consultation publique des postes par les développeurs.
+    public Page<PosteResumeDTO> search(String titre, String competence, Pageable pageable) {
+        Criteria criteria = new Criteria();
+        List<Criteria> criteres = new ArrayList<>();
+
+        if (titre != null && !titre.isBlank()) {
+            criteres.add(Criteria.where("titre").regex(Pattern.quote(titre.trim()), "i"));
+        }
+
+        if (competence != null && !competence.isBlank()) {
+            Query skillQuery = Query.query(
+                    Criteria.where("nom").regex(Pattern.quote(competence.trim()), "i"));
+            List<String> skillIds = mongoTemplate.find(skillQuery, Competence.class).stream()
+                    .map(Competence::getId)
+                    .filter(id -> id != null)
+                    .toList();
+            if (skillIds.isEmpty()) {
+                return Page.empty(pageable);
+            }
+            criteres.add(Criteria.where("exigences.competenceId").in(skillIds));
+        }
+
+        if (!criteres.isEmpty()) {
+            criteria = new Criteria().andOperator(criteres.toArray(new Criteria[0]));
+        }
+
+        Query query = Query.query(criteria).with(pageable);
+        List<PosteResumeDTO> result = mongoTemplate.find(query, Poste.class).stream()
+                .map(this::toResume)
+                .toList();
+        long total = mongoTemplate.count(Query.query(criteria), Poste.class);
+        return new PageImpl<>(result, pageable, total);
+    }
+
+    private PosteResumeDTO toResume(Poste poste) {
+        List<String> skillIds = poste.getExigences() == null
+                ? List.of()
+                : poste.getExigences().stream()
+                        .map(ExigenceCompetence::getCompetenceId)
+                        .filter(id -> id != null)
+                        .toList();
+
+        List<String> skills = skillIds.isEmpty()
+                ? List.of()
+                : mongoTemplate.find(Query.query(Criteria.where("id").in(skillIds)), Competence.class)
+                        .stream()
+                        .map(Competence::getNom)
+                        .filter(name -> name != null)
+                        .toList();
+
+        return new PosteResumeDTO(
+                poste.getId(), poste.getTitre(), poste.getDescription(), poste.getDatePublication(), skills);
     }
 
     public Optional<PosteDetailDTO> getDetail(String id) {
@@ -38,82 +108,135 @@ public class PosteService {
     private PosteDetailDTO toDetail(Poste poste) {
         List<PosteDetailDTO.ExigenceDTO> exigences = poste.getExigences() == null
                 ? List.of()
-                : poste.getExigences().stream()
-                        .map(exigence -> {
-                            Competence competence = exigence.getCompetenceId() == null
-                                    ? null
-                                    : mongoTemplate.findById(exigence.getCompetenceId(), Competence.class);
-                            return new PosteDetailDTO.ExigenceDTO(
-                                    exigence.getCompetenceId(),
-                                    competence == null ? null : competence.getNom(),
-                                    exigence.getStatut(),
-                                    exigence.getPoids());
-                        })
-                        .toList();
+                : poste.getExigences().stream().map(exigence -> {
+                    Competence competence = mongoTemplate.findById(
+                            exigence.getCompetenceId(), Competence.class);
+                    return new PosteDetailDTO.ExigenceDTO(
+                            exigence.getCompetenceId(),
+                            competence == null ? null : competence.getNom(),
+                            exigence.getStatut(),
+                            exigence.getPoids());
+                }).toList();
 
         return new PosteDetailDTO(
-                poste.getId(),
-                poste.getTitre(),
-                poste.getDescription(),
-                poste.getDatePublication(),
-                exigences);
+                poste.getId(), poste.getTitre(), poste.getDescription(), poste.getDatePublication(), exigences);
     }
 
-    public Page<PosteResumeDTO> search(String titre, String competence, Pageable pageable) {
-        Criteria criteria = new Criteria();
-        List<Criteria> criteriaList = new ArrayList<>();
+    // Gestion des postes par une organisation.
+    public List<SkillView> getSkills() {
+        return competenceRepository.findAll().stream()
+                .map(competence -> new SkillView(competence.getId(), competence.getNom()))
+                .toList();
+    }
 
-        if (titre != null && !titre.isBlank()) {
-            criteriaList.add(Criteria.where("titre").regex(Pattern.quote(titre.trim()), "i"));
+    public List<Poste> getPostes(String email) {
+        Organisation organisation = getOrganisation(email);
+        return posteRepository.findByOrganisationIdOrderByDatePublicationDesc(organisation.getId());
+    }
+
+    public Page<Poste> getPostes(String email, Pageable pageable) {
+        Organisation organisation = getOrganisation(email);
+        return posteRepository.findByOrganisationId(organisation.getId(), pageable);
+    }
+
+    public Poste getPoste(String email, String posteId) {
+        Organisation organisation = getOrganisation(email);
+        Poste poste = posteRepository.findById(posteId)
+                .orElseThrow(() -> new IllegalArgumentException("Poste introuvable."));
+        if (!organisation.getId().equals(poste.getOrganisationId())) {
+            throw new PosteAccessDeniedException();
         }
-        if (competence != null && !competence.isBlank()) {
-            Query competenceQuery = Query.query(
-                    Criteria.where("nom").regex(Pattern.quote(competence.trim()), "i"));
-            List<String> competenceIds = mongoTemplate.find(competenceQuery, Competence.class).stream()
-                    .map(Competence::getId)
-                    .filter(java.util.Objects::nonNull)
-                    .toList();
-            if (competenceIds.isEmpty()) {
-                return Page.empty(pageable);
+        return poste;
+    }
+
+    public Poste createPoste(String email, String titre, String description, List<ExigenceRequest> exigences) {
+        Organisation organisation = getOrganisation(email);
+        Poste poste = new Poste();
+        poste.setOrganisationId(organisation.getId());
+        poste.setDatePublication(LocalDateTime.now());
+        updateFields(poste, titre, description, exigences);
+        return posteRepository.save(poste);
+    }
+
+    public Poste updatePoste(
+            String email, String posteId, String titre, String description, List<ExigenceRequest> exigences) {
+        Organisation organisation = getOrganisation(email);
+        Poste poste = posteRepository.findById(posteId)
+                .filter(item -> organisation.getId().equals(item.getOrganisationId()))
+                .orElseThrow(() -> new IllegalArgumentException("Poste introuvable."));
+        updateFields(poste, titre, description, exigences);
+        return posteRepository.save(poste);
+    }
+
+    public boolean deletePoste(String email, String posteId) {
+        Organisation organisation = getOrganisation(email);
+        Poste poste = posteRepository.findById(posteId)
+                .filter(item -> organisation.getId().equals(item.getOrganisationId()))
+                .orElse(null);
+        if (poste == null) {
+            return false;
+        }
+        posteRepository.delete(poste);
+        return true;
+    }
+
+    private void updateFields(Poste poste, String titre, String description, List<ExigenceRequest> exigences) {
+        if (titre == null || titre.isBlank()) {
+            throw new IllegalArgumentException("Le titre du poste est obligatoire.");
+        }
+        poste.setTitre(titre.trim());
+        poste.setDescription(description == null ? "" : description.trim());
+        poste.setExigences(normalizeExigences(exigences));
+    }
+
+    private List<ExigenceCompetence> normalizeExigences(List<ExigenceRequest> exigences) {
+        if (exigences == null) {
+            return List.of();
+        }
+
+        Set<String> ids = new HashSet<>();
+        return exigences.stream().map(request -> {
+            if (request == null || request.competenceId() == null || request.competenceId().isBlank()) {
+                throw new IllegalArgumentException("Chaque exigence doit être liée à une compétence.");
             }
-            criteriaList.add(Criteria.where("exigences.competenceId").in(competenceIds));
-        }
+            if (request.statut() == null) {
+                throw new IllegalArgumentException("Le statut de chaque compétence est obligatoire.");
+            }
 
-        if (!criteriaList.isEmpty()) {
-            criteria = new Criteria().andOperator(criteriaList.toArray(new Criteria[0]));
-        }
+            String id = request.competenceId().trim();
+            if (!ids.add(id)) {
+                throw new IllegalArgumentException("Une compétence ne peut apparaître qu'une seule fois dans un poste.");
+            }
+            if (!competenceRepository.existsById(id)) {
+                throw new IllegalArgumentException("La compétence sélectionnée est introuvable.");
+            }
 
-        Query countQuery = Query.query(criteria);
-        long total = mongoTemplate.count(countQuery, Poste.class);
-
-        Query query = Query.query(criteria).with(pageable);
-        List<Poste> postes = mongoTemplate.find(query, Poste.class);
-        List<PosteResumeDTO> dtos = postes.stream().map(this::toResume).toList();
-        return new PageImpl<>(dtos, pageable, total);
+            ExigenceCompetence exigence = new ExigenceCompetence();
+            exigence.setCompetenceId(id);
+            exigence.setStatut(request.statut());
+            exigence.setPoids(request.statut() == StatutExigence.OBLIGATOIRE ? 2 : 1);
+            return exigence;
+        }).toList();
     }
 
-    private PosteResumeDTO toResume(Poste poste) {
-        List<String> competenceIds = poste.getExigences() == null
-                ? List.of()
-                : poste.getExigences().stream()
-                        .map(ExigenceCompetence::getCompetenceId)
-                        .filter(java.util.Objects::nonNull)
-                        .toList();
-
-        List<String> competences = List.of();
-        if (!competenceIds.isEmpty()) {
-            Query query = Query.query(Criteria.where("id").in(competenceIds));
-            competences = mongoTemplate.find(query, Competence.class).stream()
-                    .map(Competence::getNom)
-                    .filter(java.util.Objects::nonNull)
-                    .toList();
+    private Organisation getOrganisation(String email) {
+        Utilisateur utilisateur = utilisateurRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("Organisation introuvable."));
+        if (!(utilisateur instanceof Organisation organisation)) {
+            throw new IllegalArgumentException("Seule une organisation peut gérer ses postes.");
         }
+        return organisation;
+    }
 
-        return new PosteResumeDTO(
-                poste.getId(),
-                poste.getTitre(),
-                poste.getDescription(),
-                poste.getDatePublication(),
-                competences);
+    public record ExigenceRequest(String competenceId, StatutExigence statut) {
+    }
+
+    public record SkillView(String id, String name) {
+    }
+
+    public static class PosteAccessDeniedException extends RuntimeException {
+        public PosteAccessDeniedException() {
+            super("Ce poste n'appartient pas à l'organisation connectée.");
+        }
     }
 }

@@ -6,8 +6,10 @@ import Register from "./components/auth/Register";
 import ForgotPassword from "./pages/ForgotPassword";
 import AdminDashboard from "./pages/AdminDashboard";
 import DeveloperDashboard from "./pages/DeveloperDashboard";
-import ProfessionalProfile from "./pages/ProfessionalProfile";
 import OrganizationDashboard from "./pages/OrganizationDashboard";
+import OrganizationPostes from "./pages/OrganizationPostes";
+import OrganizationPosteDetail from "./pages/OrganizationPosteDetail";
+import ProfessionalProfile from "./pages/ProfessionalProfile";
 import PostsList from "./pages/PostsList";
 import PostDetail from "./pages/PostDetail";
 
@@ -40,11 +42,30 @@ const App = () => (
           <Route path="/dashboard/developer/profil" element={<ProfessionalProfile />} />
           <Route path="/dashboard/developer/postes" element={<PostsList />} />
           <Route path="/dashboard/developer/postes/:id" element={<PostDetail />} />
+          <Route path="/dashboard/developer/profil" element={<ProfessionalProfile />} />
+          <Route path="/dashboard/developer/postes" element={<PostsList />} />
+          <Route path="/dashboard/developer/postes/:id" element={<PostDetail />} />
         </Route>
         <Route element={<ProtectedRoute requiredRole="organization" />}>
           <Route
             path="/dashboard/organization"
             element={<OrganizationDashboard />}
+          />
+          <Route
+            path="/dashboard/organization/postes"
+            element={<OrganizationPostes />}
+          />
+          <Route
+            path="/dashboard/organization/postes/:posteId"
+            element={<OrganizationPosteDetail />}
+          />
+          <Route
+            path="/dashboard/organization/postes"
+            element={<OrganizationPostes />}
+          />
+          <Route
+            path="/dashboard/organization/postes/:posteId"
+            element={<OrganizationPosteDetail />}
           />
         </Route>
         <Route element={<ProtectedRoute requiredRole="admin" />}>

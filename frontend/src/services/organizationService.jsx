@@ -1,0 +1,18 @@
+import api from "../api/apiConfig";
+
+const organizationService = {
+  getSkills: async () => (await api.get("/organization/skills")).data,
+  getPostes: async () => (await api.get("/organization/postes")).data,
+  getMyPostes: async (page = 0, size = 10) =>
+    (await api.get("/organisations/me/postes", { params: { page, size } })).data,
+  getMyPoste: async (posteId) =>
+    (await api.get(`/organisations/me/postes/${posteId}`)).data,
+  createPoste: async (poste) =>
+    (await api.post("/organization/postes", poste)).data,
+  updatePoste: async (posteId, poste) =>
+    (await api.put(`/organization/postes/${posteId}`, poste)).data,
+  deletePoste: async (posteId) =>
+    (await api.delete(`/organization/postes/${posteId}`)).data,
+};
+
+export default organizationService;
