@@ -1,172 +1,215 @@
-import { useState } from "react";
-import { Code2, Save, UserRound } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Code2, UserRound } from "lucide-react";
+import authService from "../services/authService";
 import developerService from "../services/developerService";
 import { getApiErrorMessage } from "../api/apiConfig";
 import Alert from "../components/common/Alert";
 import DashboardLayout from "../components/common/DashboardLayout";
+import BiographieEditor from "../components/developer/BiographieEditor";
+import ProfilForm from "../components/developer/ProfilForm";
 import { useAuth } from "../hooks/useAuth";
 
-const emptyLanguages = ["", "", "", "", ""];
-
+/**
+ * Tableau de bord développeur : affiche le résumé du compte,
+ * l'éditeur de biographie et le formulaire de modification du profil/compétences.
+ */
 const DeveloperDashboard = () => {
-  const { currentUser } = useAuth();
-  const [profile, setProfile] = useState({
-    bio: currentUser?.bio || "",
-    languages: [...(currentUser?.languages || []), ...emptyLanguages].slice(
-      0,
-      5,
-    ),
-    skills: currentUser?.skills || [],
-  });
-  const [extraSkills, setExtraSkills] = useState(
-    (currentUser?.skills || []).join(", "),
-  );
-  const [message, setMessage] = useState(null);
-  const [saving, setSaving] = useState(false);
+  const { currentUser, updateCurrentUser } = useAuth();
+  const [profil, setProfil] = useState(null);
+  const [catalogue, setCatalogue] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
 
-  const updateLanguage = (index, value) =>
-    setProfile((previous) => ({
-      ...previous,
-      languages: previous.languages.map((language, currentIndex) =>
-        currentIndex === index ? value : language,
-      ),
-    }));
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setSaving(true);
-    setMessage(null);
-    const skills = extraSkills
-      .split(",")
-      .map((skill) => skill.trim())
-      .filter(Boolean);
-    const payload = {
-      bio: profile.bio,
-      languages: profile.languages.filter(Boolean),
-      skills,
+  useEffect(() => {
+    const loadDeveloperData = async () => {
+      setLoading(true);
+      setLoadError(null);
+      try {
+        const [userData, profilProData, catalogueData] = await Promise.all([
+          authService.getProfile(),
+          developerService.getProfessionalProfile(),
+          developerService.getCatalogueCompetences(),
+        ]);
+        setProfil({
+          nom: userData.nom || "",
+          prenom: userData.prenom || "",
+          email: userData.email || "",
+          adresse: userData.adresse || "",
+          ville: userData.ville || "",
+          biographie: profilProData.biographie || "",
+          langagesPrincipaux: profilProData.langagesPrincipaux || [],
+          competencesSupplementaires:
+            profilProData.competencesSupplementaires || [],
+        });
+        setCatalogue(Array.isArray(catalogueData) ? catalogueData : []);
+      } catch (error) {
+        setLoadError(
+          getApiErrorMessage(
+            error,
+            "Impossible de charger votre profil et le catalogue des compétences.",
+          ),
+        );
+      } finally {
+        setLoading(false);
+      }
     };
+
+    loadDeveloperData();
+  }, []);
+
+  const syncUserState = (updatedProfil) => {
+    setProfil(updatedProfil);
+    updateCurrentUser({
+      nom: updatedProfil.nom,
+      prenom: updatedProfil.prenom,
+      adresse: updatedProfil.adresse,
+      ville: updatedProfil.ville,
+      bio: updatedProfil.biographie,
+      languages: updatedProfil.langagesPrincipaux,
+      skills: updatedProfil.competencesSupplementaires,
+    });
+  };
+
+  const handleSaveBiographie = async (biographie) => {
     try {
-      await developerService.updateProfile(payload);
-      setMessage({
-        type: "success",
-        text: "Votre profil professionnel a été enregistré.",
-      });
+      const updated = await developerService.updateMonProfil({ biographie });
+      syncUserState(updated);
     } catch (error) {
-      setMessage({
-        text: getApiErrorMessage(error, "Impossible d’enregistrer le profil."),
-      });
-    } finally {
-      setSaving(false);
+      throw new Error(
+        getApiErrorMessage(error, "Impossible d'enregistrer la biographie."),
+        { cause: error },
+      );
     }
+  };
+
+  const handleSaveProfil = async (profilPayload) => {
+    try {
+      const updated = await developerService.updateMonProfil(profilPayload);
+      syncUserState(updated);
+    } catch (error) {
+      throw new Error(
+        getApiErrorMessage(error, "Impossible d'enregistrer le profil."),
+        { cause: error },
+      );
+    }
+  };
+
+  const displayProfil = profil || {
+    nom: currentUser?.nom || "",
+    prenom: currentUser?.prenom || "",
+    email: currentUser?.email || "",
+    adresse: currentUser?.adresse || "",
+    ville: currentUser?.ville || "",
+    biographie: currentUser?.bio || "",
+    langagesPrincipaux: currentUser?.languages || [],
+    competencesSupplementaires: currentUser?.skills || [],
   };
 
   return (
     <DashboardLayout
       title="Mon espace développeur"
-      subtitle="Créez votre profil professionnel et renseignez vos compétences du Sprint 1."
+      subtitle="Gérez votre compte, rédigez votre biographie et sélectionnez vos compétences."
       icon={Code2}
     >
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.25fr]">
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div className="mb-5 flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-cyan-50 text-brand-800">
-              <UserRound size={20} />
-            </span>
-            <div>
-              <h2 className="font-bold text-brand-900">Mes informations</h2>
-              <p className="text-sm text-slate-500">Compte développeur</p>
-            </div>
-          </div>
-          <dl className="space-y-4 text-sm">
-            <div>
-              <dt className="font-semibold text-slate-500">Nom complet</dt>
-              <dd className="mt-1 text-slate-800">
-                {currentUser?.prenom} {currentUser?.nom}
-              </dd>
-            </div>
-            <div>
-              <dt className="font-semibold text-slate-500">E-mail</dt>
-              <dd className="mt-1 text-slate-800">{currentUser?.email}</dd>
-            </div>
-            <div>
-              <dt className="font-semibold text-slate-500">Ville</dt>
-              <dd className="mt-1 text-slate-800">
-                {currentUser?.ville || "Non renseignée"}
-              </dd>
-            </div>
-          </dl>
-        </section>
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-bold text-brand-900">
-            Profil professionnel
-          </h2>
-          <p className="mb-5 mt-1 text-sm text-slate-500">
-            Ajoutez vos 5 langages principaux et vos compétences
-            complémentaires.
-          </p>
-          {message && <Alert type={message.type}>{message.text}</Alert>}
-          <form onSubmit={handleSubmit}>
-            <label
-              className="mb-1.5 block text-sm font-semibold text-slate-700"
-              htmlFor="bio"
-            >
-              Présentation
-            </label>
-            <textarea
-              id="bio"
-              value={profile.bio}
-              onChange={(event) =>
-                setProfile((previous) => ({
-                  ...previous,
-                  bio: event.target.value,
-                }))
-              }
-              rows="3"
-              placeholder="Présentez votre expérience et vos objectifs…"
-              className="mb-5 w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-accent focus:bg-white focus:ring-4 focus:ring-cyan-100"
-            />
-            <fieldset>
-              <legend className="mb-2 text-sm font-semibold text-slate-700">
-                5 langages principaux
-              </legend>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {profile.languages.map((language, index) => (
-                  <input
-                    key={`language-${index}`}
-                    value={language}
-                    onChange={(event) =>
-                      updateLanguage(index, event.target.value)
-                    }
-                    placeholder={`Langage ${index + 1}`}
-                    className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-accent focus:bg-white focus:ring-4 focus:ring-cyan-100"
-                  />
-                ))}
+      {loadError && <Alert type="error">{loadError}</Alert>}
+
+      {loading ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 shadow-sm">
+          Chargement de votre profil et du catalogue des compétences…
+        </div>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
+          {/* Colonne gauche : résumé du compte et des compétences */}
+          <section className="h-fit rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="mb-5 flex items-center gap-3">
+              <span className="grid size-10 place-items-center rounded-xl bg-cyan-50 text-brand-800">
+                <UserRound size={20} />
+              </span>
+              <div>
+                <h2 className="font-bold text-brand-900">Mes informations</h2>
+                <p className="text-sm text-slate-500">Compte développeur</p>
               </div>
-            </fieldset>
-            <label
-              className="mb-1.5 mt-5 block text-sm font-semibold text-slate-700"
-              htmlFor="skills"
-            >
-              Compétences supplémentaires
-            </label>
-            <input
-              id="skills"
-              value={extraSkills}
-              onChange={(event) => setExtraSkills(event.target.value)}
-              placeholder="Git, Docker, Agile (séparées par des virgules)"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-accent focus:bg-white focus:ring-4 focus:ring-cyan-100"
+            </div>
+
+            <dl className="space-y-4 text-sm">
+              <div>
+                <dt className="font-semibold text-slate-500">Nom complet</dt>
+                <dd className="mt-1 text-slate-800">
+                  {displayProfil.prenom} {displayProfil.nom}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-slate-500">E-mail</dt>
+                <dd className="mt-1 text-slate-800">{displayProfil.email}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-slate-500">Adresse</dt>
+                <dd className="mt-1 text-slate-800">
+                  {displayProfil.adresse || "Non renseignée"}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-slate-500">Ville</dt>
+                <dd className="mt-1 text-slate-800">
+                  {displayProfil.ville || "Non renseignée"}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-slate-500">
+                  Langages principaux
+                </dt>
+                <dd className="mt-1.5 flex flex-wrap gap-1.5">
+                  {displayProfil.langagesPrincipaux?.length > 0 ? (
+                    displayProfil.langagesPrincipaux.map((lang) => (
+                      <span
+                        key={lang}
+                        className="rounded-full bg-brand-800 px-2.5 py-0.5 text-xs font-semibold text-white"
+                      >
+                        {lang}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-slate-400">Aucun sélectionné</span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-slate-500">
+                  Compétences supplémentaires
+                </dt>
+                <dd className="mt-1.5 flex flex-wrap gap-1.5">
+                  {displayProfil.competencesSupplementaires?.length > 0 ? (
+                    displayProfil.competencesSupplementaires.map((skill) => (
+                      <span
+                        key={skill}
+                        className="rounded-full bg-cyan-50 px-2.5 py-0.5 text-xs font-semibold text-brand-900"
+                      >
+                        {skill}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-slate-400">Aucune sélectionnée</span>
+                  )}
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          {/* Colonne droite : éditeur de biographie + formulaire profil */}
+          <div className="space-y-6">
+            <BiographieEditor
+              initialBio={displayProfil.biographie || ""}
+              onSave={handleSaveBiographie}
             />
-            <button
-              type="submit"
-              disabled={saving}
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand-800 px-5 py-3 text-sm font-bold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <Save size={17} />
-              {saving ? "Enregistrement…" : "Enregistrer le profil"}
-            </button>
-          </form>
-        </section>
-      </div>
+
+            <ProfilForm
+              initialProfil={displayProfil}
+              catalogue={catalogue}
+              onSave={handleSaveProfil}
+            />
+          </div>
+        </div>
+      )}
     </DashboardLayout>
   );
 };
