@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import PostsList from "./PostsList";
 import developerService from "../services/developerService";
@@ -33,7 +34,11 @@ describe("PostsList", () => {
         totalPages: 2,
       });
 
-    render(<PostsList />);
+    render(
+      <MemoryRouter>
+        <PostsList />
+      </MemoryRouter>,
+    );
 
     expect(await screen.findByText("Développeur Java")).toBeInTheDocument();
     fireEvent.change(screen.getByPlaceholderText("Rechercher par titre"), {

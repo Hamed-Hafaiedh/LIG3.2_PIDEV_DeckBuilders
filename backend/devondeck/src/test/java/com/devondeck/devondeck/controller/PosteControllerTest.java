@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +21,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.devondeck.devondeck.dto.PosteResumeDTO;
+import com.devondeck.devondeck.dto.PosteDetailDTO;
+import com.devondeck.devondeck.model.StatutExigence;
 import com.devondeck.devondeck.service.PosteService;
 
 @SpringBootTest
@@ -49,5 +52,31 @@ class PosteControllerTest {
                 .andExpect(jsonPath("$.content[0].id").value("poste-1"))
                 .andExpect(jsonPath("$.content[0].titre").value("Développeur Java"))
                 .andExpect(jsonPath("$.size").value(1));
+    }
+
+    @Test
+    void getsExistingPostDetail() throws Exception {
+        PosteDetailDTO detail = new PosteDetailDTO(
+                "poste-1",
+                "Développeur Java",
+                "API Spring",
+                LocalDateTime.of(2026, 1, 10, 12, 0),
+                List.of(new PosteDetailDTO.ExigenceDTO(
+                        "skill-1", "Java", StatutExigence.OBLIGATOIRE, 80)));
+        when(posteService.getDetail("poste-1")).thenReturn(Optional.of(detail));
+
+        mockMvc.perform(get("/postes/poste-1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value("poste-1"))
+                .andExpect(jsonPath("$.exigences[0].competence").value("Java"));
+    }
+
+    @Test
+    void returnsNotFoundForUnknownPost() throws Exception {
+        when(posteService.getDetail("unknown")).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/postes/unknown"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Poste introuvable."));
     }
 }

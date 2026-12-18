@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { BriefcaseBusiness, Search } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import developerService from "../services/developerService";
 import { getApiErrorMessage } from "../api/apiConfig";
 import Alert from "../components/common/Alert";
 import DashboardLayout from "../components/common/DashboardLayout";
 
 const PostsList = () => {
+  const navigate = useNavigate();
   const [posts, setPosts] = useState([]);
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -84,7 +86,11 @@ const PostsList = () => {
       ) : (
         <div className="grid gap-4">
           {posts.map((post) => (
-            <article key={post.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <article
+              key={post.id}
+              className="cursor-pointer rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-cyan-300"
+              onClick={() => navigate(`/dashboard/developer/postes/${post.id}`)}
+            >
               <h2 className="text-lg font-bold text-brand-900">{post.titre}</h2>
               {post.datePublication && (
                 <p className="mt-1 text-xs text-slate-500">
@@ -99,6 +105,7 @@ const PostsList = () => {
                   ))}
                 </div>
               )}
+              <span className="mt-4 inline-block text-sm font-bold text-brand-800">Voir le détail</span>
             </article>
           ))}
         </div>
