@@ -15,7 +15,9 @@ public class Poste {
 
     private String titre;
     private String description;
+    private String organisationId;
     private LocalDateTime datePublication;
+    // Les exigences sont des documents embarqués dans le poste (composition MongoDB).
     private List<ExigenceCompetence> exigences = new ArrayList<>();
 
     public String getId() {
@@ -40,6 +42,14 @@ public class Poste {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getOrganisationId() {
+        return organisationId;
+    }
+
+    public void setOrganisationId(String organisationId) {
+        this.organisationId = organisationId;
     }
 
     public LocalDateTime getDatePublication() {
