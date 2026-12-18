@@ -2,6 +2,7 @@ package com.devondeck.devondeck.service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 import org.springframework.data.domain.Page;
@@ -13,17 +14,49 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 
 import com.devondeck.devondeck.dto.PosteResumeDTO;
+import com.devondeck.devondeck.dto.PosteDetailDTO;
 import com.devondeck.devondeck.model.Competence;
 import com.devondeck.devondeck.model.ExigenceCompetence;
 import com.devondeck.devondeck.model.Poste;
+import com.devondeck.devondeck.repository.PosteRepository;
 
 @Service
 public class PosteService {
 
     private final MongoTemplate mongoTemplate;
+    private final PosteRepository posteRepository;
 
-    public PosteService(MongoTemplate mongoTemplate) {
+    public PosteService(MongoTemplate mongoTemplate, PosteRepository posteRepository) {
         this.mongoTemplate = mongoTemplate;
+        this.posteRepository = posteRepository;
+    }
+
+    public Optional<PosteDetailDTO> getDetail(String id) {
+        return posteRepository.findById(id).map(this::toDetail);
+    }
+
+    private PosteDetailDTO toDetail(Poste poste) {
+        List<PosteDetailDTO.ExigenceDTO> exigences = poste.getExigences() == null
+                ? List.of()
+                : poste.getExigences().stream()
+                        .map(exigence -> {
+                            Competence competence = exigence.getCompetenceId() == null
+                                    ? null
+                                    : mongoTemplate.findById(exigence.getCompetenceId(), Competence.class);
+                            return new PosteDetailDTO.ExigenceDTO(
+                                    exigence.getCompetenceId(),
+                                    competence == null ? null : competence.getNom(),
+                                    exigence.getStatut(),
+                                    exigence.getPoids());
+                        })
+                        .toList();
+
+        return new PosteDetailDTO(
+                poste.getId(),
+                poste.getTitre(),
+                poste.getDescription(),
+                poste.getDatePublication(),
+                exigences);
     }
 
     public Page<PosteResumeDTO> search(String titre, String competence, Pageable pageable) {

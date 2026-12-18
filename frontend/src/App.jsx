@@ -9,6 +9,7 @@ import DeveloperDashboard from "./pages/DeveloperDashboard";
 import ProfessionalProfile from "./pages/ProfessionalProfile";
 import OrganizationDashboard from "./pages/OrganizationDashboard";
 import PostsList from "./pages/PostsList";
+import PostDetail from "./pages/PostDetail";
 
 const Unauthorized = () => (
   <div className="grid min-h-screen place-items-center bg-slate-50 px-4 text-center">
@@ -38,6 +39,7 @@ const App = () => (
           <Route path="/dashboard/developer" element={<DeveloperDashboard />} />
           <Route path="/dashboard/developer/profil" element={<ProfessionalProfile />} />
           <Route path="/dashboard/developer/postes" element={<PostsList />} />
+          <Route path="/dashboard/developer/postes/:id" element={<PostDetail />} />
         </Route>
         <Route element={<ProtectedRoute requiredRole="organization" />}>
           <Route
