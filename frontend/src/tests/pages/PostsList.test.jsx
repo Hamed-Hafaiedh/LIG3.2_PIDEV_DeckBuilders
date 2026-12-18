@@ -1,14 +1,14 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import PostsList from "./PostsList";
-import developerService from "../services/developerService";
+import PostsList from "../../pages/PostsList";
+import developerService from "../../services/developerService";
 
-vi.mock("../services/developerService", () => ({
+vi.mock("../../services/developerService", () => ({
   default: { getPosts: vi.fn() },
 }));
 
-vi.mock("../components/common/DashboardLayout", () => ({
+vi.mock("../../components/common/DashboardLayout", () => ({
   default: ({ children }) => <div>{children}</div>,
 }));
 
@@ -17,7 +17,7 @@ describe("PostsList", () => {
     developerService.getPosts.mockReset();
   });
 
-  it("loads, searches and paginates published posts", async () => {
+  it("charge, recherche et pagine les postes", async () => {
     developerService.getPosts
       .mockResolvedValueOnce({
         content: [{
@@ -29,16 +29,9 @@ describe("PostsList", () => {
         }],
         totalPages: 2,
       })
-      .mockResolvedValue({
-        content: [],
-        totalPages: 2,
-      });
+      .mockResolvedValue({ content: [], totalPages: 2 });
 
-    render(
-      <MemoryRouter>
-        <PostsList />
-      </MemoryRouter>,
-    );
+    render(<MemoryRouter><PostsList /></MemoryRouter>);
 
     expect(await screen.findByText("Développeur Java")).toBeInTheDocument();
     fireEvent.change(screen.getByPlaceholderText("Rechercher par titre"), {

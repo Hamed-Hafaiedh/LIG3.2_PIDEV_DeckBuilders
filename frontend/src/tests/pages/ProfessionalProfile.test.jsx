@@ -1,25 +1,20 @@
 import { MemoryRouter } from "react-router-dom";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import ProfessionalProfile from "./ProfessionalProfile";
-import developerService from "../services/developerService";
+import ProfessionalProfile from "../../pages/ProfessionalProfile";
+import developerService from "../../services/developerService";
 
-vi.mock("../components/common/DashboardLayout", () => ({
+vi.mock("../../components/common/DashboardLayout", () => ({
   default: ({ children }) => <div>{children}</div>,
 }));
 
-vi.mock("../services/developerService", () => ({
-  default: {
-    getProfessionalProfile: vi.fn(),
-  },
+vi.mock("../../services/developerService", () => ({
+  default: { getProfessionalProfile: vi.fn() },
 }));
 
-const renderPage = () =>
-  render(
-    <MemoryRouter>
-      <ProfessionalProfile />
-    </MemoryRouter>,
-  );
+const renderPage = () => render(
+  <MemoryRouter><ProfessionalProfile /></MemoryRouter>,
+);
 
 describe("ProfessionalProfile", () => {
   beforeEach(() => {
@@ -35,14 +30,12 @@ describe("ProfessionalProfile", () => {
 
     renderPage();
 
-    expect(
-      await screen.findByText("Développeur backend expérimenté."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Développeur backend expérimenté.")).toBeInTheDocument();
     expect(screen.getByText("Java")).toBeInTheDocument();
     expect(screen.getByText("Docker")).toBeInTheDocument();
   });
 
-  it("affiche l'état vide quand le profil n'est pas renseigné", async () => {
+  it("affiche un profil vide quand aucun profil n'est renseigné", async () => {
     developerService.getProfessionalProfile.mockResolvedValue({
       biographie: "",
       langagesPrincipaux: [],
@@ -51,9 +44,7 @@ describe("ProfessionalProfile", () => {
 
     renderPage();
 
-    expect(
-      await screen.findByText("Profil professionnel non renseigné"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Profil professionnel non renseigné")).toBeInTheDocument();
     expect(screen.getByText("Renseigner mon profil")).toBeInTheDocument();
   });
 });

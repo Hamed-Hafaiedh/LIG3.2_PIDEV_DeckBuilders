@@ -1,14 +1,14 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import PostDetail from "./PostDetail";
-import developerService from "../services/developerService";
+import PostDetail from "../../pages/PostDetail";
+import developerService from "../../services/developerService";
 
-vi.mock("../services/developerService", () => ({
+vi.mock("../../services/developerService", () => ({
   default: { getPostDetail: vi.fn() },
 }));
 
-vi.mock("../components/common/DashboardLayout", () => ({
+vi.mock("../../components/common/DashboardLayout", () => ({
   default: ({ children }) => <div>{children}</div>,
 }));
 
@@ -17,7 +17,7 @@ describe("PostDetail", () => {
     developerService.getPostDetail.mockReset();
   });
 
-  it("shows the selected post and its requirements", async () => {
+  it("affiche le poste sélectionné et ses exigences", async () => {
     developerService.getPostDetail.mockResolvedValue({
       id: "poste-1",
       titre: "Développeur Java",
@@ -27,7 +27,7 @@ describe("PostDetail", () => {
         competenceId: "skill-1",
         competence: "Java",
         statut: "OBLIGATOIRE",
-        poids: 80,
+        poids: 2,
       }],
     });
 

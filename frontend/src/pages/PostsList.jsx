@@ -19,8 +19,6 @@ const PostsList = () => {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError("");
     developerService
       .getPosts({
         page,
