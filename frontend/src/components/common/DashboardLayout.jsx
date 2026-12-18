@@ -56,6 +56,13 @@ const DashboardLayout = ({
                 >
                   Profil professionnel
                 </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("/dashboard/developer/postes")}
+                  className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-200 hover:bg-white/10"
+                >
+                  Postes publiés
+                </button>
               </nav>
             )}
             <div className="hidden items-center gap-2 text-right sm:flex">

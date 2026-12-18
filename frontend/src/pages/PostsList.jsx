@@ -1,0 +1,118 @@
+import { useEffect, useState } from "react";
+import { BriefcaseBusiness, Search } from "lucide-react";
+import developerService from "../services/developerService";
+import { getApiErrorMessage } from "../api/apiConfig";
+import Alert from "../components/common/Alert";
+import DashboardLayout from "../components/common/DashboardLayout";
+
+const PostsList = () => {
+  const [posts, setPosts] = useState([]);
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [titre, setTitre] = useState("");
+  const [competence, setCompetence] = useState("");
+  const [filters, setFilters] = useState({ titre: "", competence: "" });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError("");
+    developerService
+      .getPosts({
+        page,
+        size: 10,
+        titre: filters.titre || undefined,
+        competence: filters.competence || undefined,
+        sort: "datePublication,DESC",
+      })
+      .then((response) => {
+        if (!active) return;
+        setPosts(response.content || []);
+        setTotalPages(response.totalPages || 0);
+      })
+      .catch((requestError) => {
+        if (active) setError(getApiErrorMessage(requestError, "Impossible de charger les postes."));
+      })
+      .finally(() => active && setLoading(false));
+    return () => { active = false; };
+  }, [page, filters]);
+
+  return (
+    <DashboardLayout
+      title="Postes publiés"
+      subtitle="Consultez les offres et recherchez celles qui correspondent à vos compétences."
+      icon={BriefcaseBusiness}
+    >
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          setPage(0);
+          setFilters({ titre: titre.trim(), competence: competence.trim() });
+        }}
+        className="mb-6 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-[1fr_1fr_auto]"
+      >
+        <label className="text-sm font-semibold text-slate-700">
+          Titre
+          <input
+            value={titre}
+            onChange={(event) => setTitre(event.target.value)}
+            className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 font-normal"
+            placeholder="Rechercher par titre"
+          />
+        </label>
+        <label className="text-sm font-semibold text-slate-700">
+          Compétence
+          <input
+            value={competence}
+            onChange={(event) => setCompetence(event.target.value)}
+            className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 font-normal"
+            placeholder="Ex. Java"
+          />
+        </label>
+        <button type="submit" className="mt-auto inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-brand-800 px-4 font-bold text-white">
+          <Search size={17} /> Rechercher
+        </button>
+      </form>
+
+      {error && <Alert type="error" text={error} />}
+      {loading ? (
+        <p className="text-slate-500">Chargement des postes...</p>
+      ) : posts.length === 0 ? (
+        <p className="rounded-2xl border border-slate-200 bg-white p-6 text-slate-500">Aucun poste trouvé.</p>
+      ) : (
+        <div className="grid gap-4">
+          {posts.map((post) => (
+            <article key={post.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <h2 className="text-lg font-bold text-brand-900">{post.titre}</h2>
+              {post.datePublication && (
+                <p className="mt-1 text-xs text-slate-500">
+                  Publié le {new Date(post.datePublication).toLocaleDateString("fr-FR")}
+                </p>
+              )}
+              <p className="mt-3 text-sm text-slate-600">{post.description}</p>
+              {post.competences?.length > 0 && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {post.competences.map((skill) => (
+                    <span key={skill} className="rounded-full bg-cyan-50 px-3 py-1 text-xs font-semibold text-brand-800">{skill}</span>
+                  ))}
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
+
+      {totalPages > 1 && (
+        <div className="mt-6 flex items-center justify-center gap-3">
+          <button type="button" disabled={page === 0} onClick={() => setPage((current) => current - 1)} className="rounded-lg border px-3 py-2 disabled:opacity-40">Précédent</button>
+          <span className="text-sm text-slate-600">Page {page + 1} sur {totalPages}</span>
+          <button type="button" disabled={page + 1 >= totalPages} onClick={() => setPage((current) => current + 1)} className="rounded-lg border px-3 py-2 disabled:opacity-40">Suivant</button>
+        </div>
+      )}
+    </DashboardLayout>
+  );
+};
+
+export default PostsList;
