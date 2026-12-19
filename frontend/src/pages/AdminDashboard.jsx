@@ -69,6 +69,27 @@ const AdminDashboard = () => {
     }
   };
 
+  const removeUser = async (user) => {
+    if (!window.confirm(`Supprimer définitivement le compte ${user.email} ?`)) {
+      return;
+    }
+    try {
+      await adminService.deleteUser(user.id);
+      setUsers((previous) => previous.filter((item) => item.id !== user.id));
+      setMessage({
+        type: "success",
+        text: "Compte utilisateur supprimé.",
+      });
+    } catch (error) {
+      setMessage({
+        text: getApiErrorMessage(
+          error,
+          "Impossible de supprimer ce compte.",
+        ),
+      });
+    }
+  };
+
   const addSkill = async (event) => {
     event.preventDefault();
     if (!newSkill.trim()) return;
@@ -111,7 +132,7 @@ const AdminDashboard = () => {
   return (
     <DashboardLayout
       title="Administration"
-      subtitle="Gérez les utilisateurs et le référentiel centralisé des compétences du Sprint 1."
+      subtitle="Gérez les utilisateurs et le référentiel centralisé des compétences."
       icon={ShieldCheck}
     >
       {message && <Alert type={message.type}>{message.text}</Alert>}
@@ -142,7 +163,7 @@ const AdminDashboard = () => {
           <div className="border-b border-slate-100 px-5 py-4">
             <h2 className="font-bold text-brand-900">Comptes utilisateurs</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Consultez et suspendez/réactivez un compte.
+              Consultez, suspendez ou supprimez un compte utilisateur.
             </p>
           </div>
           {users.length ? (
@@ -169,23 +190,33 @@ const AdminDashboard = () => {
                         </p>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => toggleStatus(user)}
-                      className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${active ? "border border-red-200 text-red-700 hover:bg-red-50" : "border border-emerald-200 text-emerald-700 hover:bg-emerald-50"}`}
-                    >
-                      {active ? (
-                        <>
-                          <X size={15} />
-                          Suspendre
-                        </>
-                      ) : (
-                        <>
-                          <Check size={15} />
-                          Réactiver
-                        </>
-                      )}
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => toggleStatus(user)}
+                        className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${active ? "border border-red-200 text-red-700 hover:bg-red-50" : "border border-emerald-200 text-emerald-700 hover:bg-emerald-50"}`}
+                      >
+                        {active ? (
+                          <>
+                            <X size={15} />
+                            Suspendre
+                          </>
+                        ) : (
+                          <>
+                            <Check size={15} />
+                            Réactiver
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeUser(user)}
+                        className="inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100"
+                      >
+                        <Trash2 size={15} />
+                        Supprimer
+                      </button>
+                    </div>
                   </div>
                 );
               })}

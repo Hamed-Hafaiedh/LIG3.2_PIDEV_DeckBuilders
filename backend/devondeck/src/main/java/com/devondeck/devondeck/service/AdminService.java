@@ -39,6 +39,14 @@ public class AdminService {
         return toUserView(utilisateurRepository.save(user));
     }
 
+    public boolean deleteUser(String id) {
+        if (!utilisateurRepository.existsById(id)) {
+            return false;
+        }
+        utilisateurRepository.deleteById(id);
+        return true;
+    }
+
     public List<SkillView> getSkills() {
         return competenceRepository.findAll().stream().map(this::toSkillView).toList();
     }

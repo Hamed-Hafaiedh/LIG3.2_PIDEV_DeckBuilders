@@ -47,6 +47,15 @@ public class AdminController {
         return ResponseEntity.ok(user);
     }
 
+    @DeleteMapping("/users/{id}")
+    public ResponseEntity<?> deleteUser(@PathVariable String id) {
+        if (!adminService.deleteUser(id)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Utilisateur introuvable."));
+        }
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/skills")
     public Map<String, List<AdminService.SkillView>> getSkills() {
         return Map.of("skills", adminService.getSkills());
