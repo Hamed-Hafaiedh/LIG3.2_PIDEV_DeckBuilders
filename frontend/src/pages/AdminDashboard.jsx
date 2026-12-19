@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import {
+  Briefcase,
+  Building2,
+  Calendar,
   Check,
   Plus,
   ShieldCheck,
@@ -15,9 +18,21 @@ import DashboardLayout from "../components/common/DashboardLayout";
 
 const unwrap = (data, key) => (Array.isArray(data) ? data : data?.[key] || []);
 
+const formatDate = (value) => {
+  if (!value) return "Date non renseignée";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "Date non renseignée";
+  return parsed.toLocaleDateString("fr-FR", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
 const AdminDashboard = () => {
   const [users, setUsers] = useState([]);
   const [skills, setSkills] = useState([]);
+  const [posts, setPosts] = useState([]);
   const [newSkill, setNewSkill] = useState("");
   const [activeTab, setActiveTab] = useState("users");
   const [loading, setLoading] = useState(true);
@@ -26,12 +41,15 @@ const AdminDashboard = () => {
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [usersResponse, skillsResponse] = await Promise.all([
-          adminService.getUsers(),
-          adminService.getSkills(),
-        ]);
+        const [usersResponse, skillsResponse, postsResponse] =
+          await Promise.all([
+            adminService.getUsers(),
+            adminService.getSkills(),
+            adminService.getPosts(),
+          ]);
         setUsers(unwrap(usersResponse, "users"));
         setSkills(unwrap(skillsResponse, "skills"));
+        setPosts(unwrap(postsResponse, "posts"));
       } catch (error) {
         setMessage({
           text: getApiErrorMessage(
@@ -111,7 +129,7 @@ const AdminDashboard = () => {
   return (
     <DashboardLayout
       title="Administration"
-      subtitle="Gérez les utilisateurs et le référentiel centralisé des compétences du Sprint 1."
+      subtitle="Gérez les utilisateurs, les postes publiés et le référentiel des compétences."
       icon={ShieldCheck}
     >
       {message && <Alert type={message.type}>{message.text}</Alert>}
@@ -123,6 +141,14 @@ const AdminDashboard = () => {
         >
           <Users size={16} />
           Utilisateurs
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("posts")}
+          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${activeTab === "posts" ? "bg-white text-brand-900 shadow-sm" : "text-slate-600 hover:text-brand-900"}`}
+        >
+          <Briefcase size={16} />
+          Postes publiés
         </button>
         <button
           type="button"
@@ -142,7 +168,7 @@ const AdminDashboard = () => {
           <div className="border-b border-slate-100 px-5 py-4">
             <h2 className="font-bold text-brand-900">Comptes utilisateurs</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Consultez et suspendez/réactivez un compte.
+              Consultez, suspendez ou réactivez un compte utilisateur.
             </p>
           </div>
           {users.length ? (
@@ -193,6 +219,55 @@ const AdminDashboard = () => {
           ) : (
             <p className="p-8 text-center text-sm text-slate-500">
               Aucun utilisateur à afficher.
+            </p>
+          )}
+        </section>
+      ) : activeTab === "posts" ? (
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="border-b border-slate-100 px-5 py-4">
+            <h2 className="font-bold text-brand-900">Postes publiés</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Consultez l’ensemble des offres publiées par les organisations.
+            </p>
+          </div>
+          {posts.length ? (
+            <div className="divide-y divide-slate-100">
+              {posts.map((post) => (
+                <div key={post.id} className="px-5 py-4">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <h3 className="font-semibold text-slate-800">
+                        {post.title}
+                      </h3>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Building2 size={14} />
+                          {post.organizationName}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <Calendar size={14} />
+                          {formatDate(post.publishedAt)}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="inline-flex w-fit items-center rounded-full bg-cyan-50 px-3 py-1 text-xs font-semibold text-brand-800">
+                      {post.requirementsCount}{" "}
+                      {post.requirementsCount > 1
+                        ? "compétences requises"
+                        : "compétence requise"}
+                    </span>
+                  </div>
+                  {post.description && (
+                    <p className="mt-2 line-clamp-2 text-sm text-slate-600">
+                      {post.description}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="p-8 text-center text-sm text-slate-500">
+              Aucun poste publié pour le moment.
             </p>
           )}
         </section>

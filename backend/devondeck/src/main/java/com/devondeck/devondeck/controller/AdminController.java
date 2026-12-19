@@ -66,6 +66,11 @@ public class AdminController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/posts")
+    public Map<String, List<AdminService.PostView>> getPosts() {
+        return Map.of("posts", adminService.getPosts());
+    }
+
     public record StatusRequest(@NotNull Boolean active) {
     }
 
