@@ -10,6 +10,7 @@ const adminService = {
   createSkill: async (name) => (await api.post("/admin/skills", { name })).data,
   deleteSkill: async (skillId) =>
     (await api.delete(`/admin/skills/${skillId}`)).data,
+  getPosts: async () => (await api.get("/admin/posts")).data,
 };
 
 export default adminService;
