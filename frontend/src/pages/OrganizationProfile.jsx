@@ -1,10 +1,11 @@
 ﻿import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import api from "../api/apiConfig";
 import { useAuth } from "../hooks/useAuth";
 
 const OrganizationProfile = () => {
-  const { updateCurrentUser } = useAuth();
+  const { updateCurrentUser, logout } = useAuth();
+  const navigate = useNavigate();
 
   const [form, setForm] = useState({
     nomOrganisation: "",
@@ -14,13 +15,15 @@ const OrganizationProfile = () => {
     ville: "",
   });
 
+  const [originalEmail, setOriginalEmail] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
-    api.get("/organisations/profile")
+    api
+      .get("/organisations/me")
       .then(({ data }) => {
         setForm({
           nomOrganisation: data.nomOrganisation || "",
@@ -29,6 +32,8 @@ const OrganizationProfile = () => {
           adresse: data.adresse || "",
           ville: data.ville || "",
         });
+
+        setOriginalEmail(data.email || "");
       })
       .catch(() => {
         setError("Impossible de charger le profil.");
@@ -41,20 +46,51 @@ const OrganizationProfile = () => {
       ...form,
       [e.target.name]: e.target.value,
     });
+
     setSuccess("");
+    setError("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     setError("");
     setSuccess("");
+
+    const emailChanged =
+      form.email.trim().toLowerCase() !==
+      originalEmail.trim().toLowerCase();
+
+    if (emailChanged) {
+      const confirmed = window.confirm(
+        "Vous allez modifier votre adresse e-mail. " +
+          "Vous devrez vous reconnecter avec la nouvelle adresse. Continuer ?"
+      );
+
+      if (!confirmed) return;
+    }
+
     setSaving(true);
 
     try {
       const { data } = await api.put(
-        "/organisations/profile",
-        form
+        "/organisations/me",
+        {
+          ...form,
+          email: form.email.trim().toLowerCase(),
+        }
       );
+
+      if (data.email !== originalEmail) {
+        window.alert(
+          "Adresse e-mail modifiée avec succès. " +
+            "Reconnectez-vous avec votre nouvelle adresse."
+        );
+
+        await logout();
+        navigate("/login", { replace: true });
+        return;
+      }
 
       updateCurrentUser({
         nom: data.nomOrganisation,
@@ -64,11 +100,19 @@ const OrganizationProfile = () => {
         ville: data.ville,
       });
 
+      setForm({
+        nomOrganisation: data.nomOrganisation || "",
+        contact: data.contact || "",
+        email: data.email || "",
+        adresse: data.adresse || "",
+        ville: data.ville || "",
+      });
+
       setSuccess("Profil modifié avec succès.");
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        "Erreur lors de la modification."
+          "Erreur lors de la modification."
       );
     } finally {
       setSaving(false);
@@ -127,21 +171,31 @@ const OrganizationProfile = () => {
                 type={name === "email" ? "email" : "text"}
                 value={form[name]}
                 onChange={handleChange}
-                required={name === "nomOrganisation" || name === "email"}
-                readOnly={name === "email"}
-                className={`w-full rounded-xl border border-slate-300 p-3 ${
-                  name === "email" ? "bg-slate-100" : "bg-white"
-                }`}
+                required={
+                  name === "nomOrganisation" ||
+                  name === "email"
+                }
+                disabled={saving}
+                className="w-full rounded-xl border border-slate-300 bg-white p-3"
               />
+
+              {name === "email" && (
+                <p className="mt-2 text-xs text-slate-500">
+                  La modification de votre adresse e-mail
+                  nécessite une nouvelle connexion.
+                </p>
+              )}
             </div>
           ))}
 
           <button
             type="submit"
-            disabled={saving || !form.email}
+            disabled={saving || !originalEmail}
             className="w-full rounded-xl bg-brand-800 p-3 font-bold text-white disabled:opacity-50"
           >
-            {saving ? "Enregistrement..." : "Enregistrer les modifications"}
+            {saving
+              ? "Enregistrement..."
+              : "Enregistrer les modifications"}
           </button>
         </form>
       </div>

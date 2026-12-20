@@ -1,7 +1,10 @@
 package com.devondeck.devondeck.controller;
 
 import java.util.Map;
-import java.util.Locale;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,8 +32,7 @@ public class OrganisationController {
     }
 
     @GetMapping({"/me", "/profile"})
-    public ResponseEntity<?> getProfile(
-            Authentication authentication) {
+    public ResponseEntity<?> getProfile(Authentication authentication) {
 
         Organisation organisation =
                 getOrganisationConnectee(authentication);
@@ -46,7 +48,7 @@ public class OrganisationController {
     @PutMapping({"/me", "/profile"})
     public ResponseEntity<?> modifierCompte(
             Authentication authentication,
-            @RequestBody OrganisationRequest request) {
+            @Valid @RequestBody OrganisationRequest request) {
 
         Organisation organisation =
                 getOrganisationConnectee(authentication);
@@ -55,39 +57,22 @@ public class OrganisationController {
             return accesRefuse();
         }
 
-        if (request.nomOrganisation() == null
-                || request.nomOrganisation().isBlank()) {
-
-            return ResponseEntity.badRequest().body(
-                    Map.of("message",
-                            "Le nom de l'organisation est obligatoire"));
-        }
-
-        if (request.email() == null
-                || !organisation.getEmail().equals(
-                    request.email().trim().toLowerCase(Locale.ROOT))) {
-
-            return ResponseEntity.badRequest().body(
-                    Map.of("message",
-                            "La modification de l'adresse e-mail n'est pas autorisee"));
-        }
-
         try {
-            Organisation result =
-                    organisationService.modifierCompte(
-                            organisation.getId(),
-                            request.nomOrganisation().trim(),
-                            request.contact(),
-                            organisation.getEmail(),
-                            request.adresse(),
-                            request.ville());
+            Organisation result = organisationService.modifierCompte(
+                    organisation.getId(),
+                    request.nomOrganisation().trim(),
+                    request.contact(),
+                    request.email(),
+                    request.adresse(),
+                    request.ville());
 
             return ResponseEntity.ok(
                     OrganisationResponse.from(result));
 
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(
-                    Map.of("message", e.getMessage()));
+
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", e.getMessage()));
         }
     }
 
@@ -111,15 +96,24 @@ public class OrganisationController {
     }
 
     private ResponseEntity<?> accesRefuse() {
+
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(Map.of("message", "Acces refuse"));
     }
 
     public record OrganisationRequest(
+
+            @NotBlank(message = "Le nom de l'organisation est obligatoire")
             String nomOrganisation,
+
             String contact,
+
+            @NotBlank(message = "L'adresse e-mail est obligatoire")
+            @Email(message = "L'adresse e-mail est invalide")
             String email,
+
             String adresse,
+
             String ville) {
     }
 
