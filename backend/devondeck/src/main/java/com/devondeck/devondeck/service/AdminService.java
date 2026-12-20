@@ -95,6 +95,13 @@ public class AdminService {
                 .toList();
     }
 
+    public boolean deletePost(String id) {
+        if (!posteRepository.existsById(id)) {
+            return false;
+        }
+        posteRepository.deleteById(id);
+        return true;
+    }
     private UserView toUserView(Utilisateur user) {
         String role = user instanceof Developpeur ? "developer"
                 : user instanceof Organisation ? "organization" : "user";

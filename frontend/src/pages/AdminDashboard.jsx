@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  AlertTriangle,
   Briefcase,
   Building2,
   Calendar,
@@ -37,6 +38,8 @@ const AdminDashboard = () => {
   const [activeTab, setActiveTab] = useState("users");
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState(null);
+  const [postToDelete, setPostToDelete] = useState(null);
+  const [deletingPost, setDeletingPost] = useState(false);
 
   useEffect(() => {
     const loadData = async () => {
@@ -108,6 +111,31 @@ const AdminDashboard = () => {
     }
   };
 
+  const confirmDeletePost = async () => {
+    if (!postToDelete) return;
+    setDeletingPost(true);
+    try {
+      await adminService.deletePost(postToDelete.id);
+      setPosts((previous) =>
+        previous.filter((item) => item.id !== postToDelete.id),
+      );
+      setMessage({
+        type: "success",
+        text: "Poste supprimé avec succès.",
+      });
+      setPostToDelete(null);
+    } catch (error) {
+      setMessage({
+        text: getApiErrorMessage(
+          error,
+          "Impossible de supprimer ce poste.",
+        ),
+      });
+    } finally {
+      setDeletingPost(false);
+    }
+  };
+
   const addSkill = async (event) => {
     event.preventDefault();
     if (!newSkill.trim()) return;
@@ -150,7 +178,7 @@ const AdminDashboard = () => {
   return (
     <DashboardLayout
       title="Administration"
-      subtitle="Gérez les utilisateurs, les postes publiés et le référentiel des compétences."
+      subtitle="Gérez les utilisateurs, modérez les postes publiés et administrez le référentiel des compétences."
       icon={ShieldCheck}
     >
       {message && <Alert type={message.type}>{message.text}</Alert>}
@@ -258,15 +286,15 @@ const AdminDashboard = () => {
           <div className="border-b border-slate-100 px-5 py-4">
             <h2 className="font-bold text-brand-900">Postes publiés</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Consultez l’ensemble des offres publiées par les organisations.
+              Consultez et modérez les offres publiées par les organisations.
             </p>
           </div>
           {posts.length ? (
             <div className="divide-y divide-slate-100">
               {posts.map((post) => (
                 <div key={post.id} className="px-5 py-4">
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0 flex-1">
                       <h3 className="font-semibold text-slate-800">
                         {post.title}
                       </h3>
@@ -280,19 +308,29 @@ const AdminDashboard = () => {
                           {formatDate(post.publishedAt)}
                         </span>
                       </div>
+                      {post.description && (
+                        <p className="mt-2 line-clamp-2 text-sm text-slate-600">
+                          {post.description}
+                        </p>
+                      )}
                     </div>
-                    <span className="inline-flex w-fit items-center rounded-full bg-cyan-50 px-3 py-1 text-xs font-semibold text-brand-800">
-                      {post.requirementsCount}{" "}
-                      {post.requirementsCount > 1
-                        ? "compétences requises"
-                        : "compétence requise"}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+                      <span className="inline-flex items-center rounded-full bg-cyan-50 px-3 py-1 text-xs font-semibold text-brand-800">
+                        {post.requirementsCount}{" "}
+                        {post.requirementsCount > 1
+                          ? "compétences requises"
+                          : "compétence requise"}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setPostToDelete(post)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-100"
+                      >
+                        <Trash2 size={15} />
+                        Supprimer
+                      </button>
+                    </div>
                   </div>
-                  {post.description && (
-                    <p className="mt-2 line-clamp-2 text-sm text-slate-600">
-                      {post.description}
-                    </p>
-                  )}
                 </div>
               ))}
             </div>
@@ -350,6 +388,58 @@ const AdminDashboard = () => {
             )}
           </div>
         </section>
+      )}
+
+      {postToDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-post-modal-title"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-red-50 text-red-600">
+                <AlertTriangle size={20} />
+              </span>
+              <div>
+                <h3
+                  id="delete-post-modal-title"
+                  className="text-base font-bold text-slate-900"
+                >
+                  Supprimer ce poste ?
+                </h3>
+                <p className="mt-1 text-sm text-slate-600">
+                  Vous êtes sur le point de supprimer définitivement{" "}
+                  <span className="font-semibold text-slate-800">
+                    {postToDelete.title}
+                  </span>{" "}
+                  ({postToDelete.organizationName}). Cette action est
+                  irréversible.
+                </p>
+              </div>
+            </div>
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={deletingPost}
+                onClick={() => setPostToDelete(null)}
+                className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                disabled={deletingPost}
+                onClick={confirmDeletePost}
+                className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
+              >
+                <Trash2 size={15} />
+                {deletingPost ? "Suppression…" : "Supprimer"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </DashboardLayout>
   );

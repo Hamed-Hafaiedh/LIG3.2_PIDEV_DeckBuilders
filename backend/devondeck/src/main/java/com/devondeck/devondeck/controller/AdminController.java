@@ -80,6 +80,14 @@ public class AdminController {
         return Map.of("posts", adminService.getPosts());
     }
 
+    @DeleteMapping("/posts/{id}")
+    public ResponseEntity<?> deletePost(@PathVariable String id) {
+        if (!adminService.deletePost(id)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Poste introuvable."));
+        }
+        return ResponseEntity.noContent().build();
+    }
     public record StatusRequest(@NotNull Boolean active) {
     }
 
