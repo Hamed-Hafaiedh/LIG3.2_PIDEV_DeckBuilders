@@ -47,6 +47,15 @@ public class AdminController {
         return ResponseEntity.ok(user);
     }
 
+    @DeleteMapping("/users/{id}")
+    public ResponseEntity<?> deleteUser(@PathVariable String id) {
+        if (!adminService.deleteUser(id)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Utilisateur introuvable."));
+        }
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/skills")
     public Map<String, List<AdminService.SkillView>> getSkills() {
         return Map.of("skills", adminService.getSkills());
@@ -66,6 +75,19 @@ public class AdminController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/posts")
+    public Map<String, List<AdminService.PostView>> getPosts() {
+        return Map.of("posts", adminService.getPosts());
+    }
+
+    @DeleteMapping("/posts/{id}")
+    public ResponseEntity<?> deletePost(@PathVariable String id) {
+        if (!adminService.deletePost(id)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Poste introuvable."));
+        }
+        return ResponseEntity.noContent().build();
+    }
     public record StatusRequest(@NotNull Boolean active) {
     }
 
