@@ -28,7 +28,7 @@ public class OrganisationController {
         this.utilisateurRepository = utilisateurRepository;
     }
 
-    @GetMapping("/profile")
+    @GetMapping({"/me", "/profile"})
     public ResponseEntity<?> getProfile(
             Authentication authentication) {
 
@@ -43,7 +43,7 @@ public class OrganisationController {
                 OrganisationResponse.from(organisation));
     }
 
-    @PutMapping("/profile")
+    @PutMapping({"/me", "/profile"})
     public ResponseEntity<?> modifierCompte(
             Authentication authentication,
             @RequestBody OrganisationRequest request) {
