@@ -7,6 +7,7 @@ import ForgotPassword from "./pages/ForgotPassword";
 import AdminDashboard from "./pages/AdminDashboard";
 import DeveloperDashboard from "./pages/DeveloperDashboard";
 import OrganizationDashboard from "./pages/OrganizationDashboard";
+import OrganizationProfile from "./pages/OrganizationProfile";
 import OrganizationPostes from "./pages/OrganizationPostes";
 import OrganizationPosteDetail from "./pages/OrganizationPosteDetail";
 import ProfessionalProfile from "./pages/ProfessionalProfile";
@@ -16,7 +17,9 @@ import PostDetail from "./pages/PostDetail";
 const Unauthorized = () => (
   <div className="grid min-h-screen place-items-center bg-slate-50 px-4 text-center">
     <div>
-      <h1 className="text-2xl font-bold text-brand-900">Accès non autorisé</h1>
+      <h1 className="text-2xl font-bold text-brand-900">
+        Accès non autorisé
+      </h1>
       <p className="mt-2 text-slate-500">
         Vous n'avez pas les droits pour accéder à cette page.
       </p>
@@ -37,27 +40,34 @@ const App = () => (
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
+
         <Route element={<ProtectedRoute requiredRole="developer" />}>
-          <Route path="/dashboard/developer" element={<DeveloperDashboard />} />
-          <Route path="/dashboard/developer/profil" element={<ProfessionalProfile />} />
-          <Route path="/dashboard/developer/postes" element={<PostsList />} />
-          <Route path="/dashboard/developer/postes/:id" element={<PostDetail />} />
-          <Route path="/dashboard/developer/profil" element={<ProfessionalProfile />} />
-          <Route path="/dashboard/developer/postes" element={<PostsList />} />
-          <Route path="/dashboard/developer/postes/:id" element={<PostDetail />} />
+          <Route
+            path="/dashboard/developer"
+            element={<DeveloperDashboard />}
+          />
+          <Route
+            path="/dashboard/developer/profil"
+            element={<ProfessionalProfile />}
+          />
+          <Route
+            path="/dashboard/developer/postes"
+            element={<PostsList />}
+          />
+          <Route
+            path="/dashboard/developer/postes/:id"
+            element={<PostDetail />}
+          />
         </Route>
+
         <Route element={<ProtectedRoute requiredRole="organization" />}>
           <Route
             path="/dashboard/organization"
             element={<OrganizationDashboard />}
           />
           <Route
-            path="/dashboard/organization/postes"
-            element={<OrganizationPostes />}
-          />
-          <Route
-            path="/dashboard/organization/postes/:posteId"
-            element={<OrganizationPosteDetail />}
+            path="/dashboard/organization/profil"
+            element={<OrganizationProfile />}
           />
           <Route
             path="/dashboard/organization/postes"
@@ -68,9 +78,14 @@ const App = () => (
             element={<OrganizationPosteDetail />}
           />
         </Route>
+
         <Route element={<ProtectedRoute requiredRole="admin" />}>
-          <Route path="/dashboard/admin" element={<AdminDashboard />} />
+          <Route
+            path="/dashboard/admin"
+            element={<AdminDashboard />}
+          />
         </Route>
+
         <Route path="/unauthorized" element={<Unauthorized />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
