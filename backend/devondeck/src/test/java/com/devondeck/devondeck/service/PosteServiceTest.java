@@ -86,6 +86,55 @@ class PosteServiceTest {
         assertEquals("Ce poste n'appartient pas à l'organisation connectée.", exception.getMessage());
     }
 
+    // US-W26 : Vérifie la modification d'un poste appartenant à l'organisation.
+    @Test
+    void modifieUnPosteAppartenantALOrganisation() {
+        Poste poste = newPoste(organisation.getId());
+        when(posteRepository.findById("poste-1")).thenReturn(Optional.of(poste));
+        when(posteRepository.save(poste)).thenReturn(poste);
+
+        Poste updated = posteService.updatePoste(
+                organisation.getEmail(), "poste-1", "Développeur Spring Boot", "Nouvelle description", List.of());
+
+        assertEquals("Développeur Spring Boot", updated.getTitre());
+        assertEquals("Nouvelle description", updated.getDescription());
+        verify(posteRepository).save(poste);
+    }
+
+    // US-W26 : Refuse la modification d'un poste d'une autre organisation.
+    @Test
+    void refuseModificationDUnPosteDUneAutreOrganisation() {
+        Poste poste = newPoste("organisation-2");
+        when(posteRepository.findById("poste-1")).thenReturn(Optional.of(poste));
+
+        assertThrows(
+                PosteService.PosteAccessDeniedException.class,
+                () -> posteService.updatePoste(organisation.getEmail(), "poste-1", "Titre", "Desc", List.of()));
+    }
+
+    // US-W27 : Supprime un poste appartenant à l'organisation.
+    @Test
+    void supprimeUnPosteAppartenantALOrganisation() {
+        Poste poste = newPoste(organisation.getId());
+        when(posteRepository.findById("poste-1")).thenReturn(Optional.of(poste));
+
+        boolean deleted = posteService.deletePoste(organisation.getEmail(), "poste-1");
+
+        assertEquals(true, deleted);
+        verify(posteRepository).delete(poste);
+    }
+
+    // US-W27 : Refuse la suppression d'un poste d'une autre organisation.
+    @Test
+    void refuseSuppressionDUnPosteDUneAutreOrganisation() {
+        Poste poste = newPoste("organisation-2");
+        when(posteRepository.findById("poste-1")).thenReturn(Optional.of(poste));
+
+        assertThrows(
+                PosteService.PosteAccessDeniedException.class,
+                () -> posteService.deletePoste(organisation.getEmail(), "poste-1"));
+    }
+
     private Poste newPoste(String organisationId) {
         Poste poste = new Poste();
         poste.setId("poste-1");

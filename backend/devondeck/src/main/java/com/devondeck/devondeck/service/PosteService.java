@@ -139,7 +139,8 @@ public class PosteService {
         return posteRepository.findByOrganisationId(organisation.getId(), pageable);
     }
 
-    public Poste getPoste(String email, String posteId) {
+    // Récupère un poste par son id et vérifie qu'il appartient bien à l'organisation connectée.
+    private Poste getOwnedPoste(String email, String posteId) {
         Organisation organisation = getOrganisation(email);
         Poste poste = posteRepository.findById(posteId)
                 .orElseThrow(() -> new IllegalArgumentException("Poste introuvable."));
@@ -149,6 +150,12 @@ public class PosteService {
         return poste;
     }
 
+    // Consulte le détail d'un poste appartenant à l'organisation connectée.
+    public Poste getPoste(String email, String posteId) {
+        return getOwnedPoste(email, posteId);
+    }
+
+    // Crée un nouveau poste pour l'organisation connectée.
     public Poste createPoste(String email, String titre, String description, List<ExigenceRequest> exigences) {
         Organisation organisation = getOrganisation(email);
         Poste poste = new Poste();
@@ -158,23 +165,23 @@ public class PosteService {
         return posteRepository.save(poste);
     }
 
+    // US-W26 : Modifie le titre, la description et les compétences d'un poste existant.
     public Poste updatePoste(
             String email, String posteId, String titre, String description, List<ExigenceRequest> exigences) {
-        Organisation organisation = getOrganisation(email);
-        Poste poste = posteRepository.findById(posteId)
-                .filter(item -> organisation.getId().equals(item.getOrganisationId()))
-                .orElseThrow(() -> new IllegalArgumentException("Poste introuvable."));
+        Poste poste = getOwnedPoste(email, posteId);
         updateFields(poste, titre, description, exigences);
         return posteRepository.save(poste);
     }
 
+    // US-W27 : Supprime un poste appartenant à l'organisation connectée.
     public boolean deletePoste(String email, String posteId) {
         Organisation organisation = getOrganisation(email);
-        Poste poste = posteRepository.findById(posteId)
-                .filter(item -> organisation.getId().equals(item.getOrganisationId()))
-                .orElse(null);
+        Poste poste = posteRepository.findById(posteId).orElse(null);
         if (poste == null) {
             return false;
+        }
+        if (!organisation.getId().equals(poste.getOrganisationId())) {
+            throw new PosteAccessDeniedException();
         }
         posteRepository.delete(poste);
         return true;

@@ -5,6 +5,9 @@ import {
   Building2,
   Calendar,
   Check,
+  Eye,
+  Mail,
+  MapPin,
   Plus,
   ShieldCheck,
   Trash2,
@@ -40,6 +43,9 @@ const AdminDashboard = () => {
   const [message, setMessage] = useState(null);
   const [postToDelete, setPostToDelete] = useState(null);
   const [deletingPost, setDeletingPost] = useState(false);
+  // US-W42 : État pour la fenêtre modale de détail d'un compte
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [loadingUserDetail, setLoadingUserDetail] = useState(false);
 
   useEffect(() => {
     const loadData = async () => {
@@ -66,6 +72,26 @@ const AdminDashboard = () => {
     };
     loadData();
   }, []);
+
+  // US-W42 : Charge les informations complètes d'un compte pour les afficher dans la modale
+  const openUserDetail = async (user) => {
+    setLoadingUserDetail(true);
+    setSelectedUser({ ...user });
+    try {
+      const detail = await adminService.getUserDetail(user.id);
+      setSelectedUser(detail);
+    } catch (error) {
+      setSelectedUser(null);
+      setMessage({
+        text: getApiErrorMessage(
+          error,
+          "Impossible de charger le détail du compte.",
+        ),
+      });
+    } finally {
+      setLoadingUserDetail(false);
+    }
+  };
 
   const toggleStatus = async (user) => {
     const active = !(user.active ?? user.isActive ?? true);
@@ -244,7 +270,16 @@ const AdminDashboard = () => {
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {/* US-W42 : Bouton pour consulter le détail complet du compte */}
+                      <button
+                        type="button"
+                        onClick={() => openUserDetail(user)}
+                        className="inline-flex items-center justify-center gap-2 rounded-lg border border-cyan-200 px-3 py-2 text-sm font-semibold text-brand-800 transition hover:bg-cyan-50"
+                      >
+                        <Eye size={15} />
+                        Détails
+                      </button>
                       <button
                         type="button"
                         onClick={() => toggleStatus(user)}
@@ -436,6 +471,137 @@ const AdminDashboard = () => {
               >
                 <Trash2 size={15} />
                 {deletingPost ? "Suppression…" : "Supprimer"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* US-W42 : Modale d'affichage des informations détaillées d'un compte */}
+      {selectedUser && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="user-detail-modal-title"
+        >
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+              <div className="flex items-center gap-3">
+                <span className="grid size-11 place-items-center rounded-full bg-cyan-50 text-brand-800">
+                  {selectedUser.role === "organization" ? (
+                    <Building2 size={20} />
+                  ) : (
+                    <UserRound size={20} />
+                  )}
+                </span>
+                <div>
+                  <h3
+                    id="user-detail-modal-title"
+                    className="text-lg font-bold text-brand-900"
+                  >
+                    {selectedUser.name || selectedUser.email}
+                  </h3>
+                  <p className="text-xs font-semibold text-slate-500">
+                    {selectedUser.role === "developer"
+                      ? "Compte développeur"
+                      : selectedUser.role === "organization"
+                        ? "Compte organisation"
+                        : "Compte utilisateur"}{" "}
+                    · {selectedUser.active ? "Actif" : "Suspendu"}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedUser(null)}
+                aria-label="Fermer la fiche"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {loadingUserDetail ? (
+              <p className="py-8 text-center text-sm text-slate-500">
+                Chargement des détails…
+              </p>
+            ) : (
+              <div className="mt-4 space-y-3 text-sm text-slate-700">
+                <div className="flex items-center gap-2">
+                  <Mail size={15} className="text-slate-400" />
+                  <span className="font-semibold">E-mail :</span>{" "}
+                  <span>{selectedUser.email}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <MapPin size={15} className="text-slate-400" />
+                  <span className="font-semibold">Adresse :</span>{" "}
+                  <span>
+                    {[selectedUser.adresse, selectedUser.ville]
+                      .filter(Boolean)
+                      .join(", ") || "Non renseignée"}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Calendar size={15} className="text-slate-400" />
+                  <span className="font-semibold">Date d&apos;inscription :</span>{" "}
+                  <span>{formatDate(selectedUser.dateInscription)}</span>
+                </div>
+
+                {/* Informations spécifiques selon le rôle */}
+                {selectedUser.role === "developer" && (
+                  <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50 p-4 space-y-2">
+                    <p>
+                      <span className="font-semibold">Nom :</span>{" "}
+                      {selectedUser.nom || "—"} ·{" "}
+                      <span className="font-semibold">Prénom :</span>{" "}
+                      {selectedUser.prenom || "—"}
+                    </p>
+                    <p>
+                      <span className="font-semibold">Biographie :</span>{" "}
+                      {selectedUser.biographie || "Aucune biographie renseignée."}
+                    </p>
+                    {(selectedUser.langagesPrincipaux || []).length > 0 && (
+                      <p>
+                        <span className="font-semibold">Langages principaux :</span>{" "}
+                        {selectedUser.langagesPrincipaux.join(", ")}
+                      </p>
+                    )}
+                    {(selectedUser.competencesSupplementaires || []).length > 0 && (
+                      <p>
+                        <span className="font-semibold">Compétences :</span>{" "}
+                        {selectedUser.competencesSupplementaires.join(", ")}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {selectedUser.role === "organization" && (
+                  <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50 p-4 space-y-2">
+                    <p>
+                      <span className="font-semibold">Organisation :</span>{" "}
+                      {selectedUser.nomOrganisation || "—"}
+                    </p>
+                    <p>
+                      <span className="font-semibold">Contact :</span>{" "}
+                      {selectedUser.contact || "Non renseigné"}
+                    </p>
+                    <p>
+                      <span className="font-semibold">Postes publiés :</span>{" "}
+                      {selectedUser.nombrePostes ?? 0}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="mt-6 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setSelectedUser(null)}
+                className="rounded-lg bg-brand-800 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
+              >
+                Fermer
               </button>
             </div>
           </div>
