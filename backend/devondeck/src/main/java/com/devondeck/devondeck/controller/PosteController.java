@@ -122,6 +122,7 @@ public class PosteController {
                 HttpStatus.CREATED);
     }
 
+    // US-W26 : Endpoint pour modifier un poste de l'organisation connectée.
     @PutMapping("/organization/postes/{id}")
     public ResponseEntity<?> updatePoste(
             Authentication authentication,
@@ -137,6 +138,7 @@ public class PosteController {
                 HttpStatus.OK);
     }
 
+    // US-W27 : Endpoint pour supprimer un poste de l'organisation connectée.
     @DeleteMapping("/organization/postes/{id}")
     public ResponseEntity<?> deletePoste(
             Authentication authentication,
@@ -150,23 +152,30 @@ public class PosteController {
             }
 
             return ResponseEntity.noContent().build();
-
+        } catch (PosteService.PosteAccessDeniedException exception) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", exception.getMessage()));
         } catch (IllegalArgumentException exception) {
-
+            if ("Poste introuvable.".equals(exception.getMessage())) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("message", exception.getMessage()));
+            }
             return badRequest(exception);
         }
     }
 
-    private ResponseEntity<?> execute(
-            Supplier<Poste> action,
-            HttpStatus successStatus) {
-
+    // Exécute une action sur un poste et renvoie le bon code HTTP en cas d'erreur.
+    private ResponseEntity<?> execute(Supplier<Poste> action, HttpStatus successStatus) {
         try {
-            return ResponseEntity.status(successStatus)
-                    .body(action.get());
-
+            return ResponseEntity.status(successStatus).body(action.get());
+        } catch (PosteService.PosteAccessDeniedException exception) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", exception.getMessage()));
         } catch (IllegalArgumentException exception) {
-
+            if ("Poste introuvable.".equals(exception.getMessage())) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("message", exception.getMessage()));
+            }
             return badRequest(exception);
         }
     }

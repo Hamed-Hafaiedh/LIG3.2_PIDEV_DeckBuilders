@@ -30,9 +30,21 @@ public class AdminController {
         this.adminService = adminService;
     }
 
+    // Liste tous les comptes utilisateurs.
     @GetMapping("/users")
     public Map<String, List<AdminService.UserView>> getUsers() {
         return Map.of("users", adminService.getUsers());
+    }
+
+    // US-W42 : Récupère le détail complet d'un compte utilisateur par son identifiant.
+    @GetMapping("/users/{id}")
+    public ResponseEntity<?> getUserDetail(@PathVariable String id) {
+        AdminService.UserDetailView detail = adminService.getUserDetail(id);
+        if (detail == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Utilisateur introuvable."));
+        }
+        return ResponseEntity.ok(detail);
     }
 
     @PatchMapping("/users/{id}/status")
