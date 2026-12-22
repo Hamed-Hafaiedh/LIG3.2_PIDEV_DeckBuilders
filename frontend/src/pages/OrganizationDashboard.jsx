@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   BriefcaseBusiness,
@@ -141,6 +141,15 @@ const OrganizationDashboard = () => {
       subtitle="Publiez vos postes et précisez les compétences obligatoires ou souhaitées."
       icon={Building2}
     >
+      <div className="mb-6 flex justify-end">
+        <Link
+          to="/dashboard/organization/profil"
+          className="inline-flex items-center gap-2 rounded-xl bg-brand-800 px-5 py-3 text-sm font-bold text-white transition hover:bg-brand-700"
+        >
+          <Building2 size={18} />
+          Modifier mon compte
+        </Link>
+      </div>
       {message && <Alert type={message.type}>{message.text}</Alert>}
       <div className="grid gap-6 lg:grid-cols-[1fr_1.15fr]">
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -296,3 +305,4 @@ const OrganizationDashboard = () => {
 };
 
 export default OrganizationDashboard;
+

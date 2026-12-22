@@ -23,6 +23,8 @@ import com.devondeck.devondeck.config.TokenService;
 import com.devondeck.devondeck.model.Competence;
 import com.devondeck.devondeck.model.Developpeur;
 import com.devondeck.devondeck.model.Profil;
+import com.devondeck.devondeck.model.Organisation;
+import com.devondeck.devondeck.model.StatutCompte;
 import com.devondeck.devondeck.model.TypeCompetence;
 import com.devondeck.devondeck.repository.AdministrateurRepository;
 import com.devondeck.devondeck.repository.CompetenceRepository;
@@ -68,6 +70,15 @@ class ProfilControllerTest {
         developpeur.setNom("Ben Ali");
         developpeur.setPrenom("Sami");
         developpeur.setVille("Tunis");
+        developpeur.setStatut(StatutCompte.ACTIF);
+
+        Organisation organisation = new Organisation();
+        organisation.setId("org-1");
+        organisation.setEmail("org@devondeck.com");
+        organisation.setStatut(StatutCompte.ACTIF);
+
+        when(utilisateurRepository.findById("dev-1")).thenReturn(Optional.of(developpeur));
+        when(utilisateurRepository.findById("org-1")).thenReturn(Optional.of(organisation));
 
         Profil profil = new Profil();
         profil.setId("profil-1");
