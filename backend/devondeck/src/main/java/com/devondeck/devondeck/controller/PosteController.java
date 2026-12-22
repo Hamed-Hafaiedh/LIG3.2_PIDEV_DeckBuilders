@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.devondeck.devondeck.dto.PosteCreateDTO;
 import com.devondeck.devondeck.dto.PosteDetailDTO;
 import com.devondeck.devondeck.dto.PosteResumeDTO;
 import com.devondeck.devondeck.model.Poste;
@@ -41,55 +42,84 @@ public class PosteController {
     public Page<PosteResumeDTO> list(
             @RequestParam(required = false) String titre,
             @RequestParam(required = false) String competence,
-            @PageableDefault(size = 10, sort = "datePublication", direction = Sort.Direction.DESC)
+            @PageableDefault(
+                    size = 10,
+                    sort = "datePublication",
+                    direction = Sort.Direction.DESC)
             Pageable pageable) {
+
         return posteService.search(titre, competence, pageable);
     }
 
     @GetMapping("/postes/{id}")
     public ResponseEntity<?> getDetail(@PathVariable String id) {
+
         return posteService.getDetail(id)
                 .<ResponseEntity<?>>map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
-                        .body(Map.of("message", "Poste introuvable.")));
+                .orElseGet(() ->
+                        ResponseEntity.status(HttpStatus.NOT_FOUND)
+                                .body(Map.of("message", "Poste introuvable.")));
     }
 
     @GetMapping("/organization/skills")
     public Map<String, List<PosteService.SkillView>> getSkills() {
+
         return Map.of("skills", posteService.getSkills());
     }
 
     @GetMapping("/organization/postes")
-    public Map<String, List<Poste>> getPostes(Authentication authentication) {
-        return Map.of("postes", posteService.getPostes(authentication.getName()));
+    public Map<String, List<Poste>> getPostes(
+            Authentication authentication) {
+
+        return Map.of("postes",
+                posteService.getPostes(authentication.getName()));
     }
 
     @GetMapping("/organisations/me/postes")
     public Page<Poste> getMyPostes(
             Authentication authentication,
-            @PageableDefault(size = 10, sort = "datePublication", direction = Sort.Direction.DESC) Pageable pageable) {
-        return posteService.getPostes(authentication.getName(), pageable);
+            @PageableDefault(
+                    size = 10,
+                    sort = "datePublication",
+                    direction = Sort.Direction.DESC)
+            Pageable pageable) {
+
+        return posteService.getPostes(
+                authentication.getName(), pageable);
     }
 
     @GetMapping("/organisations/me/postes/{id}")
-    public ResponseEntity<?> getMyPoste(Authentication authentication, @PathVariable String id) {
+    public ResponseEntity<?> getMyPoste(
+            Authentication authentication,
+            @PathVariable String id) {
+
         try {
-            return ResponseEntity.ok(posteService.getPoste(authentication.getName(), id));
+            return ResponseEntity.ok(
+                    posteService.getPoste(authentication.getName(), id));
+
         } catch (PosteService.PosteAccessDeniedException exception) {
+
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of("message", exception.getMessage()));
+
         } catch (IllegalArgumentException exception) {
+
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(Map.of("message", exception.getMessage()));
         }
     }
 
-    @PostMapping("/organization/postes")
+    @PostMapping({"/postes", "/organization/postes"})
     public ResponseEntity<?> createPoste(
             Authentication authentication,
-            @Valid @RequestBody PosteRequest request) {
+            @Valid @RequestBody PosteCreateDTO request) {
+
         return execute(() -> posteService.createPoste(
-                authentication.getName(), request.titre(), request.description(), request.exigences()), HttpStatus.CREATED);
+                authentication.getName(),
+                request.titre(),
+                request.description(),
+                request.exigences()),
+                HttpStatus.CREATED);
     }
 
     @PutMapping("/organization/postes/{id}")
@@ -97,37 +127,60 @@ public class PosteController {
             Authentication authentication,
             @PathVariable String id,
             @Valid @RequestBody PosteRequest request) {
+
         return execute(() -> posteService.updatePoste(
-                authentication.getName(), id, request.titre(), request.description(), request.exigences()), HttpStatus.OK);
+                authentication.getName(),
+                id,
+                request.titre(),
+                request.description(),
+                request.exigences()),
+                HttpStatus.OK);
     }
 
     @DeleteMapping("/organization/postes/{id}")
-    public ResponseEntity<?> deletePoste(Authentication authentication, @PathVariable String id) {
+    public ResponseEntity<?> deletePoste(
+            Authentication authentication,
+            @PathVariable String id) {
+
         try {
             if (!posteService.deletePoste(authentication.getName(), id)) {
+
                 return ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body(Map.of("message", "Poste introuvable."));
             }
+
             return ResponseEntity.noContent().build();
+
         } catch (IllegalArgumentException exception) {
+
             return badRequest(exception);
         }
     }
 
-    private ResponseEntity<?> execute(Supplier<Poste> action, HttpStatus successStatus) {
+    private ResponseEntity<?> execute(
+            Supplier<Poste> action,
+            HttpStatus successStatus) {
+
         try {
-            return ResponseEntity.status(successStatus).body(action.get());
+            return ResponseEntity.status(successStatus)
+                    .body(action.get());
+
         } catch (IllegalArgumentException exception) {
+
             return badRequest(exception);
         }
     }
 
-    private ResponseEntity<Map<String, String>> badRequest(IllegalArgumentException exception) {
-        return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage()));
+    private ResponseEntity<Map<String, String>> badRequest(
+            IllegalArgumentException exception) {
+
+        return ResponseEntity.badRequest()
+                .body(Map.of("message", exception.getMessage()));
     }
 
     public record PosteRequest(
-            @NotBlank(message = "Le titre du poste est obligatoire.") String titre,
+            @NotBlank(message = "Le titre du poste est obligatoire.")
+            String titre,
             String description,
             List<PosteService.ExigenceRequest> exigences) {
     }
