@@ -1,11 +1,12 @@
 # DevOnDeck Mobile
 
-Frontend Flutter des user stories `DOD-52` et `DOD-53` :
+Frontend Flutter des user stories `DOD-52`, `DOD-53`, `DOD-54` et `DOD-56` :
 
 - inscription développeur ;
 - connexion avec JWT ;
 - stockage sécurisé du token ;
-- restauration de session et déconnexion.
+- restauration de session et déconnexion ;
+- modification du compte développeur (nom, prénom, e-mail, mot de passe, adresse, ville).
 
 ## Lancer l’application
 
@@ -30,3 +31,7 @@ Les routes utilisées sont celles du backend présent dans le projet :
 - `POST /api/auth/register/developer`
 - `POST /api/auth/login`
 - `GET /api/auth/me`
+- `PUT /api/developpeurs/me`
+
+Si l'adresse e-mail est modifiée, l'application demande une nouvelle connexion
+avec la nouvelle adresse.

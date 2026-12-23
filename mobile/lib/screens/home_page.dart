@@ -2,23 +2,53 @@ import 'package:flutter/material.dart';
 
 import '../models/user.dart';
 import '../services/auth_service.dart';
+import 'account_edit_page.dart';
 import 'login_page.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   final User user;
   final AuthService authService;
 
   HomePage({super.key, required this.user, AuthService? authService})
-      : authService = authService ?? AuthService();
+    : authService = authService ?? AuthService();
 
-  Future<void> _logout(BuildContext context) async {
-    await authService.logout();
-    if (!context.mounted) return;
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  late User _user;
+
+  @override
+  void initState() {
+    super.initState();
+    _user = widget.user;
+  }
+
+  Future<void> _logout() async {
+    await widget.authService.logout();
+    if (!mounted) return;
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (_) => LoginPage()),
+      MaterialPageRoute(
+        builder: (_) => LoginPage(authService: widget.authService),
+      ),
       (_) => false,
     );
+  }
+
+  Future<void> _openAccountEditPage() async {
+    final updatedUser = await Navigator.push<User>(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            AccountEditPage(user: _user, authService: widget.authService),
+      ),
+    );
+
+    if (updatedUser != null && mounted) {
+      setState(() => _user = updatedUser);
+    }
   }
 
   @override
@@ -28,7 +58,12 @@ class HomePage extends StatelessWidget {
         title: const Text('DevOnDeck'),
         actions: [
           IconButton(
-            onPressed: () => _logout(context),
+            onPressed: _openAccountEditPage,
+            icon: const Icon(Icons.manage_accounts_outlined),
+            tooltip: 'Modifier mon compte',
+          ),
+          IconButton(
+            onPressed: _logout,
             icon: const Icon(Icons.logout),
             tooltip: 'Déconnexion',
           ),
@@ -42,11 +77,13 @@ class HomePage extends StatelessWidget {
             children: [
               const Icon(Icons.account_circle, size: 80, color: Colors.indigo),
               const SizedBox(height: 16),
-              Text('Bienvenue ${user.displayName}',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                  textAlign: TextAlign.center),
+              Text(
+                'Bienvenue ${_user.displayName}',
+                style: Theme.of(context).textTheme.headlineSmall,
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 8),
-              Text(user.email),
+              Text(_user.email),
               const SizedBox(height: 24),
               const Text('Session active'),
             ],

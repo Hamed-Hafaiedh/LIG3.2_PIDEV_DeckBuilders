@@ -68,6 +68,32 @@ class AuthService {
     return user;
   }
 
+  /// Modifie le compte du développeur connecté (DOD-54).
+  /// Le mot de passe n'est envoyé que si l'utilisateur en saisit un nouveau.
+  Future<User> updateAccount({
+    required String nom,
+    required String prenom,
+    required String email,
+    String? motDePasse,
+    required String adresse,
+    required String ville,
+  }) async {
+    final body = <String, dynamic>{
+      'nom': nom.trim(),
+      'prenom': prenom.trim(),
+      'email': email.trim().toLowerCase(),
+      'adresse': adresse.trim(),
+      'ville': ville.trim(),
+    };
+
+    if (motDePasse != null && motDePasse.isNotEmpty) {
+      body['motDePasse'] = motDePasse;
+    }
+
+    final data = await api.put('/developpeurs/me', body, withToken: true);
+    return User.fromJson(data);
+  }
+
   Future<bool> hasToken() async {
     final token = await api.storage.getToken();
     return token != null && token.isNotEmpty;
