@@ -6,8 +6,10 @@ import Register from "./components/auth/Register";
 import ForgotPassword from "./pages/ForgotPassword";
 import AdminDashboard from "./pages/AdminDashboard";
 import DeveloperDashboard from "./pages/DeveloperDashboard";
+import DeveloperProfileEditor from "./pages/DeveloperProfileEditor";
 import OrganizationDashboard from "./pages/OrganizationDashboard";
 import OrganizationProfile from "./pages/OrganizationProfile";
+import OrganizationFeed from "./pages/OrganizationFeed";
 import OrganizationPostes from "./pages/OrganizationPostes";
 import OrganizationPosteDetail from "./pages/OrganizationPosteDetail";
 import ProfessionalProfile from "./pages/ProfessionalProfile";
@@ -47,6 +49,10 @@ const App = () => (
             element={<DeveloperDashboard />}
           />
           <Route
+            path="/dashboard/developer/modifier"
+            element={<DeveloperProfileEditor />}
+          />
+          <Route
             path="/dashboard/developer/profil"
             element={<ProfessionalProfile />}
           />
@@ -72,6 +78,10 @@ const App = () => (
           <Route
             path="/dashboard/organization/postes"
             element={<OrganizationPostes />}
+          />
+          <Route
+            path="/dashboard/organization/feed"
+            element={<OrganizationFeed />}
           />
           <Route
             path="/dashboard/organization/postes/:posteId"

@@ -1,29 +1,30 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Building, Mail, MapPin, User } from "lucide-react";
+import { Building, Mail, MapPin, User } from "lucide-react";
 import authService from "../../services/authService";
 import { getApiErrorMessage } from "../../api/apiConfig";
 import { validateCredentials } from "../../utils/validation";
 import Alert from "../common/Alert";
 import { InputField, PasswordField } from "../common/FormFields";
 
-const DeveloperRegister = ({ onBack }) => {
+const DeveloperRegister = ({ sharedValues, onSharedChange }) => {
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({
+  const [roleValues, setRoleValues] = useState({
     nom: "",
     prenom: "",
-    email: "",
-    adresse: "",
-    ville: "",
-    password: "",
-    confirmPassword: "",
   });
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const formData = { ...sharedValues, ...roleValues };
+
   const handleChange = ({ target: { name, value } }) => {
-    setFormData((previous) => ({ ...previous, [name]: value }));
+    if (name in sharedValues) {
+      onSharedChange({ target: { name, value } });
+    } else {
+      setRoleValues((previous) => ({ ...previous, [name]: value }));
+    }
     setErrors((previous) => ({ ...previous, [name]: "" }));
     setApiError("");
   };
@@ -148,17 +149,9 @@ const DeveloperRegister = ({ onBack }) => {
       <button
         type="submit"
         disabled={loading}
-        className="mt-2 flex w-full items-center justify-center rounded-xl bg-brand-800 px-4 py-3.5 font-bold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+        className="registration-submit mt-2 flex w-full items-center justify-center rounded-xl px-4 py-3.5 font-bold transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {loading ? "Création en cours…" : "Créer mon compte développeur"}
-      </button>
-      <button
-        type="button"
-        onClick={onBack}
-        className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-600 transition hover:border-brand-800 hover:text-brand-800"
-      >
-        <ArrowLeft size={16} />
-        Retour
+        {loading ? "Création en cours…" : "Créer mon compte"}
       </button>
     </form>
   );

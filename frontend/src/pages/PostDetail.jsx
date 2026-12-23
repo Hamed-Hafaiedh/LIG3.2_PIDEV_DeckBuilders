@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, BriefcaseBusiness } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import developerService from "../services/developerService";
 import { getApiErrorMessage } from "../api/apiConfig";
 import Alert from "../components/common/Alert";
-import DashboardLayout from "../components/common/DashboardLayout";
+import DeveloperLayout from "../components/developer/DeveloperLayout";
 
 const PostDetail = () => {
   const { id } = useParams();
@@ -26,11 +26,9 @@ const PostDetail = () => {
   }, [id]);
 
   return (
-    <DashboardLayout
-      title="Détail du poste"
-      subtitle="Informations et compétences exigées pour cette offre."
-      icon={BriefcaseBusiness}
-    >
+    <DeveloperLayout>
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+      <h1 className="text-3xl font-black text-white">Détail du poste</h1>
       <button
         type="button"
         onClick={() => navigate("/dashboard/developer/postes")}
@@ -72,7 +70,8 @@ const PostDetail = () => {
           )}
         </article>
       ) : null}
-    </DashboardLayout>
+      </div>
+    </DeveloperLayout>
   );
 };
 

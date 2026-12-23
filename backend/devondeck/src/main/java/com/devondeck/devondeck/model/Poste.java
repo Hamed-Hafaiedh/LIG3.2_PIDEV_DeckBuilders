@@ -17,6 +17,9 @@ public class Poste {
     private String description;
     private String organisationId;
     private LocalDateTime datePublication;
+    private String typeContrat;
+    private String localisation;
+    private boolean teletravail;
     // Les exigences sont des documents embarqués dans le poste (composition MongoDB).
     private List<ExigenceCompetence> exigences = new ArrayList<>();
 
@@ -58,6 +61,30 @@ public class Poste {
 
     public void setDatePublication(LocalDateTime datePublication) {
         this.datePublication = datePublication;
+    }
+
+    public String getTypeContrat() {
+        return typeContrat;
+    }
+
+    public void setTypeContrat(String typeContrat) {
+        this.typeContrat = typeContrat;
+    }
+
+    public String getLocalisation() {
+        return localisation;
+    }
+
+    public void setLocalisation(String localisation) {
+        this.localisation = localisation;
+    }
+
+    public boolean isTeletravail() {
+        return teletravail;
+    }
+
+    public void setTeletravail(boolean teletravail) {
+        this.teletravail = teletravail;
     }
 
     public List<ExigenceCompetence> getExigences() {

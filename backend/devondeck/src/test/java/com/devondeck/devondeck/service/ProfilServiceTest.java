@@ -147,7 +147,7 @@ class ProfilServiceTest {
                 IllegalArgumentException.class,
                 () -> profilService.gererProfil("dev@devondeck.com", request));
 
-        assertTrue(exception.getMessage().contains("500"));
+        assertTrue(exception.getMessage().contains(String.valueOf(ProfilService.MAX_BIOGRAPHIE_LENGTH)));
     }
 
     // ─── DOD-138 : Tests du profil et de la limite de 5 langages ────────────

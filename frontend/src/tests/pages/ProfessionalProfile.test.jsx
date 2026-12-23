@@ -3,9 +3,18 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ProfessionalProfile from "../../pages/ProfessionalProfile";
 import developerService from "../../services/developerService";
+import authService from "../../services/authService";
 
 vi.mock("../../components/common/DashboardLayout", () => ({
   default: ({ children }) => <div>{children}</div>,
+}));
+
+vi.mock("../../components/developer/DeveloperLayout", () => ({
+  default: ({ children }) => <div>{children}</div>,
+}));
+
+vi.mock("../../services/authService", () => ({
+  default: { getProfile: vi.fn() },
 }));
 
 vi.mock("../../services/developerService", () => ({
@@ -19,6 +28,11 @@ const renderPage = () => render(
 describe("ProfessionalProfile", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    authService.getProfile.mockResolvedValue({
+      prenom: "Youssef",
+      nom: "Ben Ali",
+      ville: "Sousse",
+    });
   });
 
   it("affiche un profil professionnel existant", async () => {
@@ -44,7 +58,7 @@ describe("ProfessionalProfile", () => {
 
     renderPage();
 
-    expect(await screen.findByText("Profil professionnel non renseigné")).toBeInTheDocument();
-    expect(screen.getByText("Renseigner mon profil")).toBeInTheDocument();
+    expect(await screen.findByText("Aucune biographie renseignée.")).toBeInTheDocument();
+    expect(screen.getAllByText("Modifier mon profil").length).toBeGreaterThan(0);
   });
 });

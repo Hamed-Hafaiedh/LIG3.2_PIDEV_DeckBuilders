@@ -21,6 +21,7 @@ import com.devondeck.devondeck.dto.PosteResumeDTO;
 import com.devondeck.devondeck.model.Competence;
 import com.devondeck.devondeck.model.ExigenceCompetence;
 import com.devondeck.devondeck.model.Organisation;
+import com.devondeck.devondeck.model.Utilisateur;
 import com.devondeck.devondeck.model.Poste;
 import com.devondeck.devondeck.model.StatutExigence;
 import com.devondeck.devondeck.model.Utilisateur;
@@ -48,7 +49,7 @@ public class PosteService {
     }
 
     // Consultation publique des postes par les développeurs.
-    public Page<PosteResumeDTO> search(String titre, String competence, Pageable pageable) {
+    public Page<PosteResumeDTO> search(String titre, String competence, String typeContrat, String localisation, Boolean teletravail, Pageable pageable) {
         Criteria criteria = new Criteria();
         List<Criteria> criteres = new ArrayList<>();
 
@@ -68,6 +69,15 @@ public class PosteService {
             }
             criteres.add(Criteria.where("exigences.competenceId").in(skillIds));
         }
+        if (typeContrat != null && !typeContrat.isBlank()) {
+            criteres.add(Criteria.where("typeContrat").is(typeContrat.trim()));
+        }
+        if (localisation != null && !localisation.isBlank()) {
+            criteres.add(Criteria.where("localisation").regex(Pattern.quote(localisation.trim()), "i"));
+        }
+        if (teletravail != null) {
+            criteres.add(Criteria.where("teletravail").is(teletravail));
+        }
 
         if (!criteres.isEmpty()) {
             criteria = new Criteria().andOperator(criteres.toArray(new Criteria[0]));
@@ -79,6 +89,10 @@ public class PosteService {
                 .toList();
         long total = mongoTemplate.count(Query.query(criteria), Poste.class);
         return new PageImpl<>(result, pageable, total);
+    }
+
+    public Page<PosteResumeDTO> search(String titre, String competence, Pageable pageable) {
+        return search(titre, competence, null, null, null, pageable);
     }
 
     private PosteResumeDTO toResume(Poste poste) {
@@ -97,8 +111,15 @@ public class PosteService {
                         .filter(name -> name != null)
                         .toList();
 
+        Organisation organisation = poste.getOrganisationId() == null ? null :
+                utilisateurRepository.findById(poste.getOrganisationId()).filter(Organisation.class::isInstance)
+                        .map(Organisation.class::cast).orElse(null);
         return new PosteResumeDTO(
-                poste.getId(), poste.getTitre(), poste.getDescription(), poste.getDatePublication(), skills);
+                poste.getId(), poste.getTitre(), poste.getDescription(), poste.getDatePublication(), skills,
+                poste.getOrganisationId(),
+                organisation == null ? null : organisation.getNomOrganisation(),
+                organisation == null ? null : organisation.getLogoUrl(),
+                poste.getTypeContrat(), poste.getLocalisation(), poste.isTeletravail());
     }
 
     public Optional<PosteDetailDTO> getDetail(String id) {
@@ -118,8 +139,14 @@ public class PosteService {
                             exigence.getPoids());
                 }).toList();
 
+        Organisation organisation = poste.getOrganisationId() == null ? null :
+                utilisateurRepository.findById(poste.getOrganisationId()).filter(Organisation.class::isInstance)
+                        .map(Organisation.class::cast).orElse(null);
         return new PosteDetailDTO(
-                poste.getId(), poste.getTitre(), poste.getDescription(), poste.getDatePublication(), exigences);
+                poste.getId(), poste.getTitre(), poste.getDescription(), poste.getDatePublication(),
+                poste.getOrganisationId(), organisation == null ? null : organisation.getNomOrganisation(),
+                organisation == null ? null : organisation.getLogoUrl(), poste.getTypeContrat(),
+                poste.getLocalisation(), poste.isTeletravail(), exigences);
     }
 
     // Gestion des postes par une organisation.
@@ -156,21 +183,30 @@ public class PosteService {
     }
 
     // Crée un nouveau poste pour l'organisation connectée.
-    public Poste createPoste(String email, String titre, String description, List<ExigenceRequest> exigences) {
+    public Poste createPoste(String email, String titre, String description, String typeContrat, String localisation, boolean teletravail, List<ExigenceRequest> exigences) {
         Organisation organisation = getOrganisation(email);
         Poste poste = new Poste();
         poste.setOrganisationId(organisation.getId());
         poste.setDatePublication(LocalDateTime.now());
-        updateFields(poste, titre, description, exigences);
+        updateFields(poste, titre, description, typeContrat, localisation, teletravail, exigences);
         return posteRepository.save(poste);
+    }
+
+    public Poste createPoste(String email, String titre, String description, List<ExigenceRequest> exigences) {
+        return createPoste(email, titre, description, null, null, false, exigences);
     }
 
     // US-W26 : Modifie le titre, la description et les compétences d'un poste existant.
     public Poste updatePoste(
-            String email, String posteId, String titre, String description, List<ExigenceRequest> exigences) {
+            String email, String posteId, String titre, String description, String typeContrat, String localisation, boolean teletravail, List<ExigenceRequest> exigences) {
         Poste poste = getOwnedPoste(email, posteId);
-        updateFields(poste, titre, description, exigences);
+        updateFields(poste, titre, description, typeContrat, localisation, teletravail, exigences);
         return posteRepository.save(poste);
+    }
+
+    public Poste updatePoste(
+            String email, String posteId, String titre, String description, List<ExigenceRequest> exigences) {
+        return updatePoste(email, posteId, titre, description, null, null, false, exigences);
     }
 
     // US-W27 : Supprime un poste appartenant à l'organisation connectée.
@@ -187,12 +223,15 @@ public class PosteService {
         return true;
     }
 
-    private void updateFields(Poste poste, String titre, String description, List<ExigenceRequest> exigences) {
+    private void updateFields(Poste poste, String titre, String description, String typeContrat, String localisation, boolean teletravail, List<ExigenceRequest> exigences) {
         if (titre == null || titre.isBlank()) {
             throw new IllegalArgumentException("Le titre du poste est obligatoire.");
         }
         poste.setTitre(titre.trim());
         poste.setDescription(description == null ? "" : description.trim());
+        poste.setTypeContrat(typeContrat == null ? null : typeContrat.trim());
+        poste.setLocalisation(localisation == null ? null : localisation.trim());
+        poste.setTeletravail(teletravail);
         poste.setExigences(normalizeExigences(exigences));
     }
 

@@ -13,6 +13,8 @@ const organizationService = {
     (await api.put(`/organization/postes/${posteId}`, poste)).data,
   deletePoste: async (posteId) =>
     (await api.delete(`/organization/postes/${posteId}`)).data,
+  getApplications: async (posteId) =>
+    (await api.get(`/candidatures/postes/${posteId}`)).data,
 };
 
 export default organizationService;

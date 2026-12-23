@@ -42,13 +42,19 @@ public class PosteController {
     public Page<PosteResumeDTO> list(
             @RequestParam(required = false) String titre,
             @RequestParam(required = false) String competence,
+            @RequestParam(required = false) String typeContrat,
+            @RequestParam(required = false) String localisation,
+            @RequestParam(required = false) Boolean teletravail,
             @PageableDefault(
                     size = 10,
                     sort = "datePublication",
                     direction = Sort.Direction.DESC)
             Pageable pageable) {
 
-        return posteService.search(titre, competence, pageable);
+        if (typeContrat == null && localisation == null && teletravail == null) {
+            return posteService.search(titre, competence, pageable);
+        }
+        return posteService.search(titre, competence, typeContrat, localisation, teletravail, pageable);
     }
 
     @GetMapping("/postes/{id}")
@@ -114,11 +120,11 @@ public class PosteController {
             Authentication authentication,
             @Valid @RequestBody PosteCreateDTO request) {
 
-        return execute(() -> posteService.createPoste(
-                authentication.getName(),
-                request.titre(),
-                request.description(),
-                request.exigences()),
+        boolean hasExtendedFields = request.typeContrat() != null || request.localisation() != null || request.teletravail() != null;
+        return execute(() -> hasExtendedFields
+                ? posteService.createPoste(authentication.getName(), request.titre(), request.description(),
+                        request.typeContrat(), request.localisation(), Boolean.TRUE.equals(request.teletravail()), request.exigences())
+                : posteService.createPoste(authentication.getName(), request.titre(), request.description(), request.exigences()),
                 HttpStatus.CREATED);
     }
 
@@ -129,12 +135,11 @@ public class PosteController {
             @PathVariable String id,
             @Valid @RequestBody PosteRequest request) {
 
-        return execute(() -> posteService.updatePoste(
-                authentication.getName(),
-                id,
-                request.titre(),
-                request.description(),
-                request.exigences()),
+        boolean hasExtendedFields = request.typeContrat() != null || request.localisation() != null || request.teletravail() != null;
+        return execute(() -> hasExtendedFields
+                ? posteService.updatePoste(authentication.getName(), id, request.titre(), request.description(),
+                        request.typeContrat(), request.localisation(), Boolean.TRUE.equals(request.teletravail()), request.exigences())
+                : posteService.updatePoste(authentication.getName(), id, request.titre(), request.description(), request.exigences()),
                 HttpStatus.OK);
     }
 
@@ -191,6 +196,12 @@ public class PosteController {
             @NotBlank(message = "Le titre du poste est obligatoire.")
             String titre,
             String description,
+            String typeContrat,
+            String localisation,
+            Boolean teletravail,
             List<PosteService.ExigenceRequest> exigences) {
+        public PosteRequest(String titre, String description, List<PosteService.ExigenceRequest> exigences) {
+            this(titre, description, null, null, null, exigences);
+        }
     }
 }

@@ -10,6 +10,7 @@ public class Organisation extends Utilisateur {
 
     private String nomOrganisation;
     private String contact;
+    private String logoUrl;
 
     public String getNomOrganisation() {
         return nomOrganisation;
@@ -25,5 +26,13 @@ public class Organisation extends Utilisateur {
 
     public void setContact(String contact) {
         this.contact = contact;
+    }
+
+    public String getLogoUrl() {
+        return logoUrl;
+    }
+
+    public void setLogoUrl(String logoUrl) {
+        this.logoUrl = logoUrl;
     }
 }

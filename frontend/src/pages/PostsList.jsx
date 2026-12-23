@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { BriefcaseBusiness, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import developerService from "../services/developerService";
 import { getApiErrorMessage } from "../api/apiConfig";
 import Alert from "../components/common/Alert";
-import DashboardLayout from "../components/common/DashboardLayout";
+import DeveloperLayout from "../components/developer/DeveloperLayout";
 
 const PostsList = () => {
   const navigate = useNavigate();
@@ -40,11 +40,11 @@ const PostsList = () => {
   }, [page, filters]);
 
   return (
-    <DashboardLayout
-      title="Postes publiés"
-      subtitle="Consultez les offres et recherchez celles qui correspondent à vos compétences."
-      icon={BriefcaseBusiness}
-    >
+    <DeveloperLayout>
+      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+        <h1 className="text-3xl font-black text-white">Postes publiés</h1>
+        <p className="mt-2 text-[#B6C2D9]">Consultez les offres et recherchez celles qui correspondent à vos compétences.</p>
+      <div className="mt-6">
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -116,7 +116,9 @@ const PostsList = () => {
           <button type="button" disabled={page + 1 >= totalPages} onClick={() => setPage((current) => current + 1)} className="rounded-lg border px-3 py-2 disabled:opacity-40">Suivant</button>
         </div>
       )}
-    </DashboardLayout>
+      </div>
+      </div>
+    </DeveloperLayout>
   );
 };
 

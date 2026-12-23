@@ -17,6 +17,10 @@ vi.mock("../../components/common/DashboardLayout", () => ({
   default: ({ children }) => <div>{children}</div>,
 }));
 
+vi.mock("../../components/organization/OrganizationLayout", () => ({
+  default: ({ children }) => <div>{children}</div>,
+}));
+
 describe("OrganizationPosteDetail — US-W26 & US-W27", () => {
   afterEach(() => {
     cleanup();

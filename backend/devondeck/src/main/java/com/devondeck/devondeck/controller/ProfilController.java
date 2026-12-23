@@ -29,6 +29,11 @@ public class ProfilController {
         this.profilService = profilService;
     }
 
+    @GetMapping("/me/profil-complet")
+    public ResponseEntity<ProfilResponse> getProfilComplet(Authentication authentication) {
+        return ResponseEntity.ok(profilService.getProfil(authentication.getName()));
+    }
+
     @PutMapping("/me/profil")
     public ResponseEntity<ProfilResponse> modifierMonProfil(
             Authentication authentication,

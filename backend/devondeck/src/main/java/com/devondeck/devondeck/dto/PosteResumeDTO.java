@@ -8,5 +8,15 @@ public record PosteResumeDTO(
         String titre,
         String description,
         LocalDateTime datePublication,
-        List<String> competences) {
+        List<String> competences,
+        String organisationId,
+        String organisationNom,
+        String organisationLogoUrl,
+        String typeContrat,
+        String localisation,
+        boolean teletravail) {
+    public PosteResumeDTO(
+            String id, String titre, String description, LocalDateTime datePublication, List<String> competences) {
+        this(id, titre, description, datePublication, competences, null, null, null, null, null, false);
+    }
 }

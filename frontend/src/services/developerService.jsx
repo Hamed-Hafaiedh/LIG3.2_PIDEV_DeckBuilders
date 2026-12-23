@@ -7,6 +7,8 @@ const developerService = {
 
   getProfessionalProfile: async () =>
     (await api.get("/developpeurs/me/profil")).data,
+  getCompleteProfile: async () =>
+    (await api.get("/developpeurs/me/profil-complet")).data,
   updateMonProfil: async (profile) =>
     (await api.put("/developpeurs/me/profil", profile)).data,
   getCatalogueCompetences: async () =>

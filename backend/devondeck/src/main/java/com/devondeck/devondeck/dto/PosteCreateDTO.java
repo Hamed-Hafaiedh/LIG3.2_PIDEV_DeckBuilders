@@ -13,7 +13,16 @@ public record PosteCreateDTO(
 
         String description,
 
+        String typeContrat,
+
+        String localisation,
+
+        Boolean teletravail,
+
         List<PosteService.ExigenceRequest> exigences
 
 ) {
+    public PosteCreateDTO(String titre, String description, List<PosteService.ExigenceRequest> exigences) {
+        this(titre, description, null, null, null, exigences);
+    }
 }

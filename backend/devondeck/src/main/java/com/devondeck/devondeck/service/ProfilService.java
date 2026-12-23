@@ -27,7 +27,7 @@ import com.devondeck.devondeck.repository.UtilisateurRepository;
 @Service
 public class ProfilService {
 
-    public static final int MAX_BIOGRAPHIE_LENGTH = 500;
+    public static final int MAX_BIOGRAPHIE_LENGTH = 600;
     public static final int MAX_LANGAGES_PRINCIPAUX = 5;
 
     private final UtilisateurRepository utilisateurRepository;
@@ -87,6 +87,18 @@ public class ProfilService {
             }
             profil.setBiographie(request.biographie().trim());
         }
+
+        if (request.titreProfessionnel() != null) profil.setTitreProfessionnel(request.titreProfessionnel().trim());
+        if (request.disponibilite() != null) profil.setDisponibilite(request.disponibilite().trim());
+        if (request.photoUrl() != null) profil.setPhotoUrl(request.photoUrl().trim());
+        if (request.cvUrl() != null) profil.setCvUrl(request.cvUrl().trim());
+        if (request.experiences() != null) profil.setExperiences(request.experiences());
+        if (request.formations() != null) profil.setFormations(request.formations());
+        if (request.projets() != null) profil.setProjets(request.projets());
+        if (request.langues() != null) profil.setLangues(request.langues());
+        if (request.certifications() != null) profil.setCertifications(request.certifications());
+        if (request.liens() != null) profil.setLiens(request.liens());
+        if (request.preferencesEmploi() != null) profil.setPreferencesEmploi(request.preferencesEmploi());
 
         // 3. Validation des compétences contre le catalogue si l'une des listes est modifiée
         if (request.langagesPrincipaux() != null || request.competencesSupplementaires() != null) {
@@ -227,7 +239,18 @@ public class ProfilService {
                 developpeur.getVille(),
                 profil.getBiographie(),
                 safeList(profil.getLangagesPrincipaux()),
-                safeList(profil.getCompetencesSupplementaires()));
+                safeList(profil.getCompetencesSupplementaires()),
+                profil.getTitreProfessionnel(),
+                profil.getDisponibilite(),
+                profil.getPhotoUrl(),
+                profil.getCvUrl(),
+                profil.getExperiences(),
+                profil.getFormations(),
+                profil.getProjets(),
+                safeList(profil.getLangues()),
+                safeList(profil.getCertifications()),
+                profil.getLiens(),
+                profil.getPreferencesEmploi());
     }
 
     private List<String> safeList(List<String> values) {

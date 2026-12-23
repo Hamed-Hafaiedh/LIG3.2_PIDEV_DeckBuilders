@@ -2,11 +2,11 @@ import { useState } from "react";
 import { FileText, RotateCcw, Save } from "lucide-react";
 import Alert from "../common/Alert";
 
-export const MAX_BIOGRAPHIE_LENGTH = 500;
+export const MAX_BIOGRAPHIE_LENGTH = 600;
 
 /**
  * Éditeur de biographie développeur (DOD-130).
- * Permet de saisir, modifier, valider (limite 500 caractères) et annuler.
+ * Permet de saisir, modifier, valider (limite 600 caractères) et annuler.
  */
 const BiographieEditor = ({ initialBio = "", onSave }) => {
   const [bio, setBio] = useState(initialBio || "");

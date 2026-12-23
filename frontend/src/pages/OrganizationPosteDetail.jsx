@@ -15,7 +15,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import organizationService from "../services/organizationService";
 import { getApiErrorMessage } from "../api/apiConfig";
 import Alert from "../components/common/Alert";
-import DashboardLayout from "../components/common/DashboardLayout";
+import OrganizationLayout from "../components/organization/OrganizationLayout";
 
 const makeRequirement = (competenceId = "", statut = "OBLIGATOIRE") => ({
   localId: Date.now() + Math.random(),
@@ -149,11 +149,10 @@ const OrganizationPosteDetail = () => {
   };
 
   return (
-    <DashboardLayout
-      title={poste?.titre || "Détail du poste"}
-      subtitle="Consultez, modifiez ou supprimez cette offre."
-      icon={BriefcaseBusiness}
-    >
+    <OrganizationLayout>
+      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <h1 className="mb-2 text-3xl font-black text-white">{poste?.titre || "Détail du poste"}</h1>
+      <p className="mb-5 text-[#B6C2D9]">Consultez, modifiez ou supprimez cette offre.</p>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/dashboard/organization/postes"
@@ -318,7 +317,7 @@ const OrganizationPosteDetail = () => {
       {!loading && poste && !isEditing && (
         <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
           <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-bold text-brand-900">{poste.titre}</h2>
+            <h2 className="text-xl font-bold text-brand-900">Description</h2>
             <p className="mt-4 whitespace-pre-line text-sm leading-7 text-slate-600">
               {poste.description || "Aucune description renseignée."}
             </p>
@@ -412,7 +411,8 @@ const OrganizationPosteDetail = () => {
           </div>
         </div>
       )}
-    </DashboardLayout>
+      </div>
+    </OrganizationLayout>
   );
 };
 

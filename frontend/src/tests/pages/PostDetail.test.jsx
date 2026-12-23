@@ -12,6 +12,10 @@ vi.mock("../../components/common/DashboardLayout", () => ({
   default: ({ children }) => <div>{children}</div>,
 }));
 
+vi.mock("../../components/developer/DeveloperLayout", () => ({
+  default: ({ children }) => <div>{children}</div>,
+}));
+
 describe("PostDetail", () => {
   beforeEach(() => {
     developerService.getPostDetail.mockReset();

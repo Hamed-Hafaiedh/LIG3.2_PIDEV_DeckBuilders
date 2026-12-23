@@ -86,7 +86,7 @@ const Login = () => {
         />
         <div className="mb-5 text-right">
           <Link
-            className="text-sm font-semibold text-brand-800 hover:text-accent-dark hover:underline"
+            className="text-sm font-semibold text-cyan-300 hover:text-cyan-200 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
             to="/forgot-password"
           >
             Mot de passe oublié ?
@@ -95,15 +95,15 @@ const Login = () => {
         <button
           type="submit"
           disabled={loading}
-          className="flex w-full items-center justify-center rounded-xl bg-brand-800 px-4 py-3.5 font-bold text-white shadow-lg shadow-brand-900/15 transition hover:bg-brand-700 focus:outline-none focus:ring-4 focus:ring-cyan-100 disabled:cursor-not-allowed disabled:opacity-60"
+          className="devondeck-submit flex w-full items-center justify-center rounded-xl px-4 py-3.5 font-bold text-white shadow-lg transition duration-200 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-4 focus-visible:ring-cyan-300/60 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? "Connexion en cours…" : "Se connecter"}
         </button>
       </form>
-      <p className="mt-6 text-center text-sm text-slate-500">
-        Pas encore de compte ?{" "}
+      <p className="mt-6 text-center text-sm text-slate-300">
+        Votre prochaine collaboration commence ici.{" "}
         <Link
-          className="font-bold text-brand-800 hover:text-accent-dark hover:underline"
+          className="font-bold text-cyan-300 hover:text-cyan-200 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
           to="/register"
         >
           Créer un compte
