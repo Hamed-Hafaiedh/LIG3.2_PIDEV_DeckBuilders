@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/user.dart';
 import '../services/auth_service.dart';
+import 'biographie_page.dart';
 import 'login_page.dart';
 
 class HomePage extends StatelessWidget {
@@ -49,6 +50,17 @@ class HomePage extends StatelessWidget {
               Text(user.email),
               const SizedBox(height: 24),
               const Text('Session active'),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const BiographiePage()),
+                  );
+                },
+                icon: const Icon(Icons.edit_note),
+                label: const Text('Ma biographie'),
+              ),
             ],
           ),
         ),
