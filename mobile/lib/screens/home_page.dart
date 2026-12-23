@@ -2,15 +2,23 @@ import 'package:flutter/material.dart';
 
 import '../models/user.dart';
 import '../services/auth_service.dart';
+import '../services/developer_service.dart';
 import 'account_edit_page.dart';
 import 'login_page.dart';
+import 'profile_page.dart';
 
 class HomePage extends StatefulWidget {
   final User user;
   final AuthService authService;
+  final DeveloperService developerService;
 
-  HomePage({super.key, required this.user, AuthService? authService})
-    : authService = authService ?? AuthService();
+  HomePage({
+    super.key,
+    required this.user,
+    AuthService? authService,
+    DeveloperService? developerService,
+  }) : authService = authService ?? AuthService(),
+       developerService = developerService ?? DeveloperService();
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -51,6 +59,15 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  Future<void> _openProfilePage() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProfilePage(developerService: widget.developerService),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -86,6 +103,12 @@ class _HomePageState extends State<HomePage> {
               Text(_user.email),
               const SizedBox(height: 24),
               const Text('Session active'),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: _openProfilePage,
+                icon: const Icon(Icons.person_outline),
+                label: const Text('Voir mon profil'),
+              ),
             ],
           ),
         ),
