@@ -90,4 +90,117 @@ void main() {
       );
     });
   });
+
+  group('DeveloperService.getCatalogueCompetences', () {
+    test('récupère la liste des compétences du catalogue', () async {
+      final storage = InMemoryAuthStorage()..token = 'mon-token';
+      late http.Request capturedRequest;
+
+      final client = MockClient((request) async {
+        capturedRequest = request;
+        return http.Response(
+          jsonEncode([
+            {'id': '1', 'nom': 'Java', 'type': 'LANGAGE'},
+            {'id': '2', 'nom': 'React', 'type': 'BIBLIOTHEQUE'},
+          ]),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+
+      final service = DeveloperService(
+        api: ApiClient(storage: storage, client: client),
+      );
+
+      final competences = await service.getCatalogueCompetences();
+
+      expect(capturedRequest.method, 'GET');
+      expect(capturedRequest.url.path, endsWith('/developpeurs/competences'));
+      expect(capturedRequest.headers['Authorization'], 'Bearer mon-token');
+      expect(competences.length, 2);
+      expect(competences[0].nom, 'Java');
+      expect(competences[0].estLangage, isTrue);
+      expect(competences[1].nom, 'React');
+      expect(competences[1].estLangage, isFalse);
+      expect(competences[1].libelleType, 'Bibliothèque');
+    });
+  });
+
+  group('DeveloperService.updateMonProfil', () {
+    test('envoie le profil modifié et décode la réponse', () async {
+      final storage = InMemoryAuthStorage()..token = 'mon-token';
+      late http.Request capturedRequest;
+
+      final client = MockClient((request) async {
+        capturedRequest = request;
+        return http.Response(
+          jsonEncode({
+            'biographie': 'Nouvelle bio',
+            'langagesPrincipaux': ['Java', 'Dart'],
+            'competencesSupplementaires': ['Docker'],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+
+      final service = DeveloperService(
+        api: ApiClient(storage: storage, client: client),
+      );
+
+      final profile = await service.updateMonProfil(
+        biographie: ' Nouvelle bio ',
+        langagesPrincipaux: ['Java', 'Dart'],
+        competencesSupplementaires: ['Docker'],
+      );
+
+      expect(capturedRequest.method, 'PUT');
+      expect(capturedRequest.url.path, endsWith('/developpeurs/me/profil'));
+      expect(capturedRequest.headers['Authorization'], 'Bearer mon-token');
+
+      final body = jsonDecode(capturedRequest.body) as Map<String, dynamic>;
+      expect(body['biographie'], 'Nouvelle bio');
+      expect(body['langagesPrincipaux'], ['Java', 'Dart']);
+      expect(body['competencesSupplementaires'], ['Docker']);
+
+      expect(profile.biographie, 'Nouvelle bio');
+      expect(profile.langagesPrincipaux, ['Java', 'Dart']);
+      expect(profile.competencesSupplementaires, ['Docker']);
+    });
+
+    test('propage l\'erreur de validation du backend', () async {
+      final storage = InMemoryAuthStorage()..token = 'mon-token';
+      final client = MockClient((request) async {
+        return http.Response(
+          jsonEncode({
+            'message':
+                "La compétence 'React' doit appartenir à la catégorie LANGAGE pour être un langage principal.",
+          }),
+          400,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+
+      final service = DeveloperService(
+        api: ApiClient(storage: storage, client: client),
+      );
+
+      await expectLater(
+        service.updateMonProfil(
+          biographie: 'Bio',
+          langagesPrincipaux: ['React'],
+          competencesSupplementaires: [],
+        ),
+        throwsA(
+          isA<ApiException>()
+              .having((error) => error.statusCode, 'statusCode', 400)
+              .having(
+                (error) => error.message,
+                'message',
+                "La compétence 'React' doit appartenir à la catégorie LANGAGE pour être un langage principal.",
+              ),
+        ),
+      );
+    });
+  });
 }
