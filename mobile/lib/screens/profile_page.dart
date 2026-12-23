@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/developer_profile.dart';
 import '../services/api_client.dart';
 import '../services/developer_service.dart';
+import 'profile_edit_page.dart';
 
 /// Écran de consultation du profil développeur (DOD-61 / US-M10).
 class ProfilePage extends StatefulWidget {
@@ -46,10 +47,39 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  Future<void> _openEditPage() async {
+    final profile = _profile;
+    if (profile == null) return;
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProfileEditPage(
+          initialProfile: profile,
+          developerService: widget.developerService,
+        ),
+      ),
+    );
+
+    if (mounted) {
+      await _loadProfile();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Mon profil')),
+      appBar: AppBar(
+        title: const Text('Mon profil'),
+        actions: [
+          if (!_loading && _error == null && _profile != null)
+            IconButton(
+              onPressed: _openEditPage,
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: 'Modifier mon profil',
+            ),
+        ],
+      ),
       body: SafeArea(child: _buildBody()),
     );
   }

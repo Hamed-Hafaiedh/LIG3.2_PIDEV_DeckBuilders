@@ -45,7 +45,8 @@ class ApiClient {
       headers: await _headers(withToken: withToken),
       body: jsonEncode(body),
     );
-    return _handleResponse(response);
+    final data = await _decodeResponse(response);
+    return _asMap(data);
   }
 
   Future<Map<String, dynamic>> put(
@@ -58,7 +59,8 @@ class ApiClient {
       headers: await _headers(withToken: withToken),
       body: jsonEncode(body),
     );
-    return _handleResponse(response);
+    final data = await _decodeResponse(response);
+    return _asMap(data);
   }
 
   Future<Map<String, dynamic>> get(
@@ -69,16 +71,30 @@ class ApiClient {
       Uri.parse('$apiBaseUrl$path'),
       headers: await _headers(withToken: withToken),
     );
-    return _handleResponse(response);
+    final data = await _decodeResponse(response);
+    return _asMap(data);
   }
 
-  Future<Map<String, dynamic>> _handleResponse(http.Response response) async {
-    Map<String, dynamic> data = {};
+  /// Récupère une réponse JSON qui est une liste (par exemple le catalogue).
+  Future<List<dynamic>> getList(String path, {bool withToken = false}) async {
+    final response = await _client.get(
+      Uri.parse('$apiBaseUrl$path'),
+      headers: await _headers(withToken: withToken),
+    );
+    final data = await _decodeResponse(response);
+    if (data is List) return data;
+    return [];
+  }
+
+  Map<String, dynamic> _asMap(dynamic data) {
+    if (data is Map) return Map<String, dynamic>.from(data);
+    return {};
+  }
+
+  Future<dynamic> _decodeResponse(http.Response response) async {
+    dynamic data;
     if (response.body.isNotEmpty) {
-      final decoded = jsonDecode(response.body);
-      if (decoded is Map) {
-        data = Map<String, dynamic>.from(decoded);
-      }
+      data = jsonDecode(response.body);
     }
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -89,10 +105,13 @@ class ApiClient {
       await storage.deleteToken();
     }
 
-    final message =
-        data['message']?.toString() ??
-        data['error']?.toString() ??
-        'Une erreur est survenue. Réessayez.';
-    throw ApiException(message, statusCode: response.statusCode);
+    String? message;
+    if (data is Map) {
+      message = data['message']?.toString() ?? data['error']?.toString();
+    }
+    throw ApiException(
+      message ?? 'Une erreur est survenue. Réessayez.',
+      statusCode: response.statusCode,
+    );
   }
 }
