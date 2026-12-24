@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.devondeck.devondeck.dto.ProfilProfessionnelDTO;
@@ -41,6 +42,15 @@ public class DeveloperController {
             return profileNotFoundResponse();
         }
         return ResponseEntity.ok(profil);
+    }
+
+    @GetMapping("/talents")
+    public ResponseEntity<?> filtrerTalents(
+            @RequestParam(required = false) String competences,
+            @RequestParam(required = false) String ville,
+            @RequestParam(required = false) String disponibilite) {
+        return ResponseEntity.ok(developerService.filterDevelopers(
+                competences, ville, disponibilite));
     }
 
     @PutMapping("/profile")
