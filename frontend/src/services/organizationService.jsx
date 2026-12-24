@@ -15,6 +15,8 @@ const organizationService = {
     (await api.delete(`/organization/postes/${posteId}`)).data,
   getApplications: async (posteId) =>
     (await api.get(`/candidatures/postes/${posteId}`)).data,
+  searchDevelopers: async (query) =>
+    (await api.get("/developers/search", { params: { q: query || undefined } })).data,
 };
 
 export default organizationService;

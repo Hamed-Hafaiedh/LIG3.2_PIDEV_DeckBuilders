@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   LogOut,
   Newspaper,
+  Users,
   UserRound,
 } from "lucide-react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -58,6 +59,11 @@ const OrganizationLayout = ({ children }) => {
       to: "/dashboard/organization/feed",
       label: "Fil des offres",
       icon: Newspaper,
+    },
+    {
+      to: "/dashboard/organization/developpeurs/recherche",
+      label: "Recherche",
+      icon: Users,
     },
   ];
 
