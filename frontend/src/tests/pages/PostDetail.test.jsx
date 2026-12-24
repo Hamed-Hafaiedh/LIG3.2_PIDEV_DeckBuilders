@@ -5,7 +5,7 @@ import PostDetail from "../../pages/PostDetail";
 import developerService from "../../services/developerService";
 
 vi.mock("../../services/developerService", () => ({
-  default: { getPostDetail: vi.fn() },
+  default: { getPostDetail: vi.fn(), getPostSkillGap: vi.fn() },
 }));
 
 vi.mock("../../components/common/DashboardLayout", () => ({
@@ -19,6 +19,20 @@ vi.mock("../../components/developer/DeveloperLayout", () => ({
 describe("PostDetail", () => {
   beforeEach(() => {
     developerService.getPostDetail.mockReset();
+    developerService.getPostSkillGap.mockReset();
+    developerService.getPostSkillGap.mockResolvedValue({
+      posteId: "poste-1",
+      nombreExigences: 1,
+      nombreCompetencesPossedees: 1,
+      pourcentageCorrespondance: 100,
+      competencesCorrespondantes: [{
+        competenceId: "skill-1",
+        competence: "Java",
+        statut: "OBLIGATOIRE",
+        poids: 2,
+      }],
+      competencesManquantes: [],
+    });
   });
 
   it("affiche le poste sélectionné et ses exigences", async () => {

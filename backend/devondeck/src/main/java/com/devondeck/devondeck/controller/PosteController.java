@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.devondeck.devondeck.dto.PosteCreateDTO;
 import com.devondeck.devondeck.dto.PosteDetailDTO;
 import com.devondeck.devondeck.dto.PosteResumeDTO;
+import com.devondeck.devondeck.dto.SkillGapDTO;
 import com.devondeck.devondeck.model.Poste;
 import com.devondeck.devondeck.service.PosteService;
 
@@ -65,6 +66,25 @@ public class PosteController {
                 .orElseGet(() ->
                         ResponseEntity.status(HttpStatus.NOT_FOUND)
                                 .body(Map.of("message", "Poste introuvable.")));
+    }
+
+    @GetMapping("/postes/{id}/skill-gap")
+    public ResponseEntity<?> getSkillGap(
+            Authentication authentication,
+            @PathVariable String id) {
+        if (authentication == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Authentification requise."));
+        }
+        try {
+            SkillGapDTO skillGap = posteService.getSkillGap(authentication.getName(), id);
+            return ResponseEntity.ok(skillGap);
+        } catch (IllegalArgumentException exception) {
+            HttpStatus status = "Poste introuvable.".equals(exception.getMessage())
+                    ? HttpStatus.NOT_FOUND
+                    : HttpStatus.BAD_REQUEST;
+            return ResponseEntity.status(status).body(Map.of("message", exception.getMessage()));
+        }
     }
 
     @GetMapping("/organization/skills")

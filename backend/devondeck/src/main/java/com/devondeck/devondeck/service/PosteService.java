@@ -18,16 +18,20 @@ import org.springframework.stereotype.Service;
 
 import com.devondeck.devondeck.dto.PosteDetailDTO;
 import com.devondeck.devondeck.dto.PosteResumeDTO;
+import com.devondeck.devondeck.dto.SkillGapDTO;
 import com.devondeck.devondeck.model.Competence;
+import com.devondeck.devondeck.model.Developpeur;
 import com.devondeck.devondeck.model.ExigenceCompetence;
 import com.devondeck.devondeck.model.Organisation;
-import com.devondeck.devondeck.model.Utilisateur;
+import com.devondeck.devondeck.model.Profil;
 import com.devondeck.devondeck.model.Poste;
 import com.devondeck.devondeck.model.StatutExigence;
 import com.devondeck.devondeck.model.Utilisateur;
 import com.devondeck.devondeck.repository.CompetenceRepository;
 import com.devondeck.devondeck.repository.PosteRepository;
 import com.devondeck.devondeck.repository.UtilisateurRepository;
+import com.devondeck.devondeck.repository.ProfilRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 
 @Service
 public class PosteService {
@@ -36,16 +40,28 @@ public class PosteService {
     private final PosteRepository posteRepository;
     private final CompetenceRepository competenceRepository;
     private final UtilisateurRepository utilisateurRepository;
+    private final ProfilRepository profilRepository;
 
     public PosteService(
             MongoTemplate mongoTemplate,
             PosteRepository posteRepository,
             CompetenceRepository competenceRepository,
             UtilisateurRepository utilisateurRepository) {
+        this(mongoTemplate, posteRepository, competenceRepository, utilisateurRepository, null);
+    }
+
+    @Autowired
+    public PosteService(
+            MongoTemplate mongoTemplate,
+            PosteRepository posteRepository,
+            CompetenceRepository competenceRepository,
+            UtilisateurRepository utilisateurRepository,
+            ProfilRepository profilRepository) {
         this.mongoTemplate = mongoTemplate;
         this.posteRepository = posteRepository;
         this.competenceRepository = competenceRepository;
         this.utilisateurRepository = utilisateurRepository;
+        this.profilRepository = profilRepository;
     }
 
     // Consultation publique des postes par les développeurs.
@@ -124,6 +140,72 @@ public class PosteService {
 
     public Optional<PosteDetailDTO> getDetail(String id) {
         return posteRepository.findById(id).map(this::toDetail);
+    }
+
+    public SkillGapDTO getSkillGap(String email, String posteId) {
+        if (profilRepository == null) {
+            throw new IllegalStateException("Le service de profil est indisponible.");
+        }
+
+        Utilisateur utilisateur = utilisateurRepository.findByEmail(email).orElse(null);
+        if (!(utilisateur instanceof Developpeur developpeur)) {
+            throw new IllegalArgumentException("Seul un développeur peut consulter son Skill Gap.");
+        }
+
+        Poste poste = posteRepository.findById(posteId)
+                .orElseThrow(() -> new IllegalArgumentException("Poste introuvable."));
+        Profil profil = profilRepository.findByDeveloppeurId(developpeur.getId()).orElse(null);
+
+        Set<String> developerSkills = new HashSet<>();
+        if (profil != null) {
+            if (profil.getLangagesPrincipaux() != null) {
+                profil.getLangagesPrincipaux().forEach(skill -> developerSkills.add(normalizeSkill(skill)));
+            }
+            if (profil.getCompetencesSupplementaires() != null) {
+                profil.getCompetencesSupplementaires().forEach(skill -> developerSkills.add(normalizeSkill(skill)));
+            }
+        }
+
+        List<SkillGapDTO.SkillGapItemDTO> matched = new ArrayList<>();
+        List<SkillGapDTO.SkillGapItemDTO> missing = new ArrayList<>();
+        List<ExigenceCompetence> requirements = poste.getExigences() == null
+                ? List.of()
+                : poste.getExigences();
+
+        int totalWeight = 0;
+        int matchedWeight = 0;
+        for (ExigenceCompetence requirement : requirements) {
+            Competence competence = competenceRepository.findById(requirement.getCompetenceId()).orElse(null);
+            String name = competence == null ? null : competence.getNom();
+            int weight = requirement.getPoids() == null ? 1 : requirement.getPoids();
+            totalWeight += weight;
+
+            SkillGapDTO.SkillGapItemDTO item = new SkillGapDTO.SkillGapItemDTO(
+                    requirement.getCompetenceId(),
+                    name,
+                    requirement.getStatut() == null ? null : requirement.getStatut().name(),
+                    requirement.getPoids());
+
+            if (name != null && developerSkills.contains(normalizeSkill(name))) {
+                matched.add(item);
+                matchedWeight += weight;
+            } else {
+                missing.add(item);
+            }
+        }
+
+        int percentage = totalWeight == 0 ? 100 : Math.round(matchedWeight * 100f / totalWeight);
+        return new SkillGapDTO(
+                posteId,
+                requirements.size(),
+                matched.size(),
+                percentage,
+                matched,
+                missing);
+    }
+
+    private String normalizeSkill(String skill) {
+        return skill == null ? "" : skill.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
     private PosteDetailDTO toDetail(Poste poste) {
