@@ -43,6 +43,8 @@ public class SecurityConfig {
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/developers/search").hasRole("ORGANIZATION")
                         .requestMatchers("/developpeurs/search").hasRole("ORGANIZATION")
+                        .requestMatchers("/developers/talents").hasRole("ORGANIZATION")
+                        .requestMatchers("/developpeurs/talents").hasRole("ORGANIZATION")
                         .requestMatchers("/developers/**").hasRole("DEVELOPER")
                         .requestMatchers("/developpeurs/**").hasRole("DEVELOPER")
                         .requestMatchers("/organization/**").hasRole("ORGANIZATION")

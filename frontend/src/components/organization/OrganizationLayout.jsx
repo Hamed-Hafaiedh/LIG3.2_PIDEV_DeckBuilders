@@ -65,6 +65,11 @@ const OrganizationLayout = ({ children }) => {
       label: "Recherche",
       icon: Users,
     },
+    {
+      to: "/dashboard/organization/talents",
+      label: "Talents",
+      icon: Users,
+    },
   ];
 
   return (

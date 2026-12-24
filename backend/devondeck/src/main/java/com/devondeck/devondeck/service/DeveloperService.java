@@ -3,6 +3,10 @@ package com.devondeck.devondeck.service;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
@@ -55,18 +59,12 @@ public class DeveloperService {
                 .map(Developpeur.class::cast)
                 .map(developer -> {
                     Profil profile = profilRepository.findByDeveloppeurId(developer.getId()).orElse(null);
-                    List<String> skills = profile == null
-                            ? List.of()
-                            : mergeSkills(profile.getLangagesPrincipaux(),
-                                    profile.getCompetencesSupplementaires());
+                    List<String> skills = profile == null ? List.of()
+                            : mergeSkills(profile.getLangagesPrincipaux(), profile.getCompetencesSupplementaires());
                     return new DeveloperSearchView(
-                            developer.getId(),
-                            developer.getPrenom(),
-                            developer.getNom(),
-                            developer.getVille(),
-                            profile == null ? null : profile.getTitreProfessionnel(),
-                            profile == null ? null : profile.getDisponibilite(),
-                            skills,
+                            developer.getId(), developer.getPrenom(), developer.getNom(),
+                            developer.getVille(), profile == null ? null : profile.getTitreProfessionnel(),
+                            profile == null ? null : profile.getDisponibilite(), skills,
                             profile == null ? null : profile.getPhotoUrl());
                 })
                 .filter(developer -> normalizedQuery.isEmpty()
@@ -75,6 +73,51 @@ public class DeveloperService {
                 .toList();
     }
 
+    public List<TalentView> filterDevelopers(
+            String competences, String ville, String disponibilite) {
+        Set<String> requestedSkills = parseSkills(competences);
+        String villeFilter = normalize(ville);
+        String disponibiliteFilter = normalize(disponibilite);
+
+        return utilisateurRepository.findAll().stream()
+                .filter(Developpeur.class::isInstance)
+                .map(Developpeur.class::cast)
+                .filter(developer -> villeFilter.isEmpty()
+                        || normalize(developer.getVille()).contains(villeFilter))
+                .filter(developer -> {
+                    Profil profile = profilRepository.findByDeveloppeurId(developer.getId()).orElse(null);
+                    return profile != null && (disponibiliteFilter.isEmpty()
+                            || normalize(profile.getDisponibilite()).contains(disponibiliteFilter));
+                })
+                .filter(developer -> {
+                    if (requestedSkills.isEmpty()) return true;
+                    Profil profile = profilRepository.findByDeveloppeurId(developer.getId()).orElse(null);
+                    if (profile == null) return false;
+                    Set<String> developerSkills = new LinkedHashSet<>();
+                    safeList(profile.getLangagesPrincipaux()).forEach(skill -> developerSkills.add(normalize(skill)));
+                    safeList(profile.getCompetencesSupplementaires()).forEach(skill -> developerSkills.add(normalize(skill)));
+                    return developerSkills.containsAll(requestedSkills);
+                })
+                .map(developer -> {
+                    Profil profile = profilRepository.findByDeveloppeurId(developer.getId()).orElse(null);
+                    List<String> skills = profile == null ? List.of()
+                            : mergeSkills(profile.getLangagesPrincipaux(), profile.getCompetencesSupplementaires());
+                    return new TalentView(
+                            developer.getId(), developer.getPrenom(), developer.getNom(),
+                            developer.getVille(), profile == null ? null : profile.getTitreProfessionnel(),
+                            profile == null ? null : profile.getDisponibilite(), skills,
+                            profile == null ? null : profile.getPhotoUrl());
+                })
+                .toList();
+    }
+
+    private Set<String> parseSkills(String competences) {
+        if (competences == null || competences.isBlank()) return Set.of();
+        return Arrays.stream(competences.split(","))
+                .map(DeveloperService::normalize)
+                .filter(value -> !value.isEmpty())
+                .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
+    }
     private List<String> mergeSkills(List<String> languages, List<String> skills) {
         List<String> merged = new ArrayList<>();
         for (String skill : safeList(languages)) {
@@ -91,6 +134,17 @@ public class DeveloperService {
     }
 
     public record DeveloperSearchView(
+            String id,
+            String prenom,
+            String nom,
+            String ville,
+            String titreProfessionnel,
+            String disponibilite,
+            List<String> competences,
+            String photoUrl) {
+    }
+
+    public record TalentView(
             String id,
             String prenom,
             String nom,

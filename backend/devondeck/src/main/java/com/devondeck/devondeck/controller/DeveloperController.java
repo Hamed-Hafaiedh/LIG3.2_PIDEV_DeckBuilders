@@ -50,6 +50,15 @@ public class DeveloperController {
         return ResponseEntity.ok(developerService.searchBySkills(q));
     }
 
+    @GetMapping("/talents")
+    public ResponseEntity<?> filtrerTalents(
+            @RequestParam(required = false) String competences,
+            @RequestParam(required = false) String ville,
+            @RequestParam(required = false) String disponibilite) {
+        return ResponseEntity.ok(developerService.filterDevelopers(
+                competences, ville, disponibilite));
+    }
+
     @PutMapping("/profile")
     public ResponseEntity<?> updateProfile(
             Authentication authentication,
