@@ -1,6 +1,8 @@
 package com.devondeck.devondeck.service;
 
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 
@@ -44,6 +46,59 @@ public class DeveloperService {
                 profile.getBiographie(),
                 safeList(profile.getLangagesPrincipaux()),
                 safeList(profile.getCompetencesSupplementaires()));
+    }
+
+    public List<DeveloperSearchView> searchBySkills(String query) {
+        String normalizedQuery = normalize(query);
+        return utilisateurRepository.findAll().stream()
+                .filter(Developpeur.class::isInstance)
+                .map(Developpeur.class::cast)
+                .map(developer -> {
+                    Profil profile = profilRepository.findByDeveloppeurId(developer.getId()).orElse(null);
+                    List<String> skills = profile == null
+                            ? List.of()
+                            : mergeSkills(profile.getLangagesPrincipaux(),
+                                    profile.getCompetencesSupplementaires());
+                    return new DeveloperSearchView(
+                            developer.getId(),
+                            developer.getPrenom(),
+                            developer.getNom(),
+                            developer.getVille(),
+                            profile == null ? null : profile.getTitreProfessionnel(),
+                            profile == null ? null : profile.getDisponibilite(),
+                            skills,
+                            profile == null ? null : profile.getPhotoUrl());
+                })
+                .filter(developer -> normalizedQuery.isEmpty()
+                        || developer.competences().stream()
+                                .anyMatch(skill -> normalize(skill).contains(normalizedQuery)))
+                .toList();
+    }
+
+    private List<String> mergeSkills(List<String> languages, List<String> skills) {
+        List<String> merged = new ArrayList<>();
+        for (String skill : safeList(languages)) {
+            if (!merged.contains(skill)) merged.add(skill);
+        }
+        for (String skill : safeList(skills)) {
+            if (!merged.contains(skill)) merged.add(skill);
+        }
+        return merged;
+    }
+
+    private static String normalize(String value) {
+        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+    }
+
+    public record DeveloperSearchView(
+            String id,
+            String prenom,
+            String nom,
+            String ville,
+            String titreProfessionnel,
+            String disponibilite,
+            List<String> competences,
+            String photoUrl) {
     }
 
     public ProfileResponse updateProfile(

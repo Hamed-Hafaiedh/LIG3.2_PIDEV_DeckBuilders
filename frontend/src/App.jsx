@@ -10,6 +10,7 @@ import DeveloperProfileEditor from "./pages/DeveloperProfileEditor";
 import OrganizationDashboard from "./pages/OrganizationDashboard";
 import OrganizationProfile from "./pages/OrganizationProfile";
 import OrganizationFeed from "./pages/OrganizationFeed";
+import OrganizationDeveloperSearch from "./pages/OrganizationDeveloperSearch";
 import OrganizationPostes from "./pages/OrganizationPostes";
 import OrganizationPosteDetail from "./pages/OrganizationPosteDetail";
 import ProfessionalProfile from "./pages/ProfessionalProfile";
@@ -82,6 +83,10 @@ const App = () => (
           <Route
             path="/dashboard/organization/feed"
             element={<OrganizationFeed />}
+          />
+          <Route
+            path="/dashboard/organization/developpeurs/recherche"
+            element={<OrganizationDeveloperSearch />}
           />
           <Route
             path="/dashboard/organization/postes/:posteId"
