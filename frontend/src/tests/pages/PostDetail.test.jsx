@@ -5,7 +5,12 @@ import PostDetail from "../../pages/PostDetail";
 import developerService from "../../services/developerService";
 
 vi.mock("../../services/developerService", () => ({
-  default: { getPostDetail: vi.fn(), getPostSkillGap: vi.fn() },
+  default: {
+    getPostDetail: vi.fn(),
+    getPostSkillGap: vi.fn(),
+    getPostApplicationStatus: vi.fn(),
+    applyToPost: vi.fn(),
+  },
 }));
 
 vi.mock("../../components/common/DashboardLayout", () => ({
@@ -20,6 +25,8 @@ describe("PostDetail", () => {
   beforeEach(() => {
     developerService.getPostDetail.mockReset();
     developerService.getPostSkillGap.mockReset();
+    developerService.getPostApplicationStatus.mockReset();
+    developerService.applyToPost.mockReset();
     developerService.getPostSkillGap.mockResolvedValue({
       posteId: "poste-1",
       nombreExigences: 1,
@@ -32,6 +39,9 @@ describe("PostDetail", () => {
         poids: 2,
       }],
       competencesManquantes: [],
+    });
+    developerService.getPostApplicationStatus.mockRejectedValue({
+      response: { status: 404 },
     });
   });
 

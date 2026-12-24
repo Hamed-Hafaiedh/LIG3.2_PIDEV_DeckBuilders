@@ -13,6 +13,11 @@ const PostDetail = () => {
   const [skillGap, setSkillGap] = useState(null);
   const [skillGapLoading, setSkillGapLoading] = useState(true);
   const [skillGapError, setSkillGapError] = useState("");
+  const [application, setApplication] = useState(null);
+  const [applicationLoading, setApplicationLoading] = useState(true);
+  const [applicationSaving, setApplicationSaving] = useState(false);
+  const [applicationMessage, setApplicationMessage] = useState("");
+  const [applicationError, setApplicationError] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -27,6 +32,45 @@ const PostDetail = () => {
       .finally(() => active && setLoading(false));
     return () => { active = false; };
   }, [id]);
+
+  useEffect(() => {
+    let active = true;
+    setApplicationLoading(true);
+    developerService
+      .getPostApplicationStatus(id)
+      .then((response) => active && setApplication(response))
+      .catch((requestError) => {
+        if (active && requestError.response?.status !== 404) {
+          setApplicationError(
+            getApiErrorMessage(
+              requestError,
+              "Impossible de consulter votre candidature.",
+            ),
+          );
+        }
+      })
+      .finally(() => active && setApplicationLoading(false));
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  const applyToPost = async () => {
+    setApplicationSaving(true);
+    setApplicationError("");
+    setApplicationMessage("");
+    try {
+      const candidature = await developerService.applyToPost(id);
+      setApplication(candidature);
+      setApplicationMessage("Votre candidature a été envoyée.");
+    } catch (requestError) {
+      setApplicationError(
+        getApiErrorMessage(requestError, "Impossible d’envoyer votre candidature."),
+      );
+    } finally {
+      setApplicationSaving(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -93,6 +137,28 @@ const PostDetail = () => {
           ) : (
             <p className="mt-2 text-slate-500">Aucune exigence renseignée.</p>
           )}
+          <section className="mt-8 rounded-2xl border border-violet-300/20 bg-[#151C32] p-5">
+            <h3 className="text-xl font-bold text-white">Candidature</h3>
+            {applicationLoading ? (
+              <p className="mt-3 text-sm text-slate-400">Vérification…</p>
+            ) : application ? (
+              <div className="mt-3">
+                <p className="text-sm text-emerald-300">Vous avez déjà postulé à cette offre.</p>
+                <p className="mt-1 text-sm text-[#B6C2D9]">Statut : {application.statut || "ENVOYEE"}</p>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={applyToPost}
+                disabled={applicationSaving}
+                className="mt-4 rounded-xl bg-cyan-300 px-5 py-3 font-black text-[#0B1020] disabled:opacity-60"
+              >
+                {applicationSaving ? "Envoi…" : "Postuler"}
+              </button>
+            )}
+            {applicationMessage && <p role="status" className="mt-3 text-sm text-emerald-300">{applicationMessage}</p>}
+            {applicationError && <p role="alert" className="mt-3 text-sm text-red-300">{applicationError}</p>}
+          </section>
           <section className="mt-8 rounded-2xl border border-cyan-300/20 bg-[#151C32] p-5">
             <div className="flex items-center justify-between gap-4">
               <div>

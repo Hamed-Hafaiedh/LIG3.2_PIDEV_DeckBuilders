@@ -25,8 +25,33 @@ public class CandidatureController {
     @PostMapping("/postes/{posteId}")
     public ResponseEntity<?> postuler(Authentication authentication, @PathVariable String posteId) {
         try {
-            return ResponseEntity.status(HttpStatus.CREATED).body(candidatureService.postuler(authentication.getName(), posteId));
+            return ResponseEntity.status(HttpStatus.CREATED).body(
+                    candidatureService.postuler(authentication.getName(), posteId));
         } catch (IllegalArgumentException exception) {
+            if ("Poste introuvable.".equals(exception.getMessage())) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("message", exception.getMessage()));
+            }
+            if ("Vous avez déjà postulé à cette offre.".equals(exception.getMessage())) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Map.of("message", exception.getMessage()));
+            }
+            return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage()));
+        }
+    }
+
+    @GetMapping("/postes/{posteId}/statut")
+    public ResponseEntity<?> statutCandidature(
+            Authentication authentication,
+            @PathVariable String posteId) {
+        try {
+            return ResponseEntity.ok(candidatureService.statutPourPoste(
+                    authentication.getName(), posteId));
+        } catch (IllegalArgumentException exception) {
+            if ("Aucune candidature trouvée.".equals(exception.getMessage())) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("message", exception.getMessage()));
+            }
             return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage()));
         }
     }

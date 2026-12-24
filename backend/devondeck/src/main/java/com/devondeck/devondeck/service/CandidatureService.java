@@ -45,6 +45,14 @@ public class CandidatureService {
         return candidatureRepository.save(candidature);
     }
 
+    public Candidature statutPourPoste(String email, String posteId) {
+        Developpeur developpeur = utilisateurRepository.findByEmail(email)
+                .filter(Developpeur.class::isInstance).map(Developpeur.class::cast)
+                .orElseThrow(() -> new IllegalArgumentException("Seul un développeur peut consulter sa candidature."));
+        return candidatureRepository.findByPosteIdAndDeveloppeurId(posteId, developpeur.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Aucune candidature trouvée."));
+    }
+
     public List<Candidature> mesCandidatures(String email) {
         Developpeur developpeur = utilisateurRepository.findByEmail(email)
                 .filter(Developpeur.class::isInstance).map(Developpeur.class::cast)

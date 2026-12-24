@@ -18,6 +18,10 @@ const developerService = {
   getPostDetail: async (id) => (await api.get(`/postes/${id}`)).data,
   getPostSkillGap: async (id) =>
     (await api.get(`/postes/${id}/skill-gap`)).data,
+  applyToPost: async (id) =>
+    (await api.post(`/candidatures/postes/${id}`)).data,
+  getPostApplicationStatus: async (id) =>
+    (await api.get(`/candidatures/postes/${id}/statut`)).data,
 };
 
 export default developerService;
