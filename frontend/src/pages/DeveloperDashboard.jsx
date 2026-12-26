@@ -15,17 +15,15 @@ const DeveloperDashboard = () => {
   const [filters, setFilters] = useState({ titre: "", competence: "" });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [following, setFollowing] = useState([]);
 
   const loadPosts = () => {
     setLoading(true);
     setError("");
     developerService
-      .getPosts({
+      .getFeed({
         page,
         size: 10,
-        titre: filters.titre || undefined,
-        competence: filters.competence || undefined,
-        sort: "datePublication,DESC",
       })
       .then((response) => {
         setPosts(response.content || []);
@@ -35,9 +33,28 @@ const DeveloperDashboard = () => {
         setError(getApiErrorMessage(requestError, "Impossible de charger le fil d’actualité.")),
       )
       .finally(() => setLoading(false));
+    developerService
+      .getFollowing()
+      .then((response) => setFollowing(Array.isArray(response) ? response : []))
+      .catch(() => setFollowing([]));
   };
 
   useEffect(loadPosts, [page, filters]);
+
+  const toggleFollow = async (organizationId) => {
+    const isFollowing = following.some(
+      (follow) => follow.targetOrganizationId === organizationId,
+    );
+    if (isFollowing) {
+      await developerService.unfollowOrganization(organizationId);
+      setFollowing((current) =>
+        current.filter((follow) => follow.targetOrganizationId !== organizationId),
+      );
+    } else {
+      const follow = await developerService.followOrganization(organizationId);
+      setFollowing((current) => [...current, follow]);
+    }
+  };
 
   return (
     <DeveloperLayout>
@@ -107,6 +124,17 @@ const DeveloperDashboard = () => {
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-slate-300">{post.organisationNom || "Organisation non renseignée"}</p>
+                    {post.organisationId && (
+                      <button
+                        type="button"
+                        onClick={() => toggleFollow(post.organisationId)}
+                        className="mt-2 rounded-lg border border-violet-300/30 px-3 py-1 text-xs font-bold text-violet-200"
+                      >
+                        {following.some((follow) => follow.targetOrganizationId === post.organisationId)
+                          ? "Abonné"
+                          : "Suivre"}
+                      </button>
+                    )}
                     {post.datePublication && <p className="mt-0.5 text-xs text-slate-500">Publié le {new Date(post.datePublication).toLocaleDateString("fr-FR")}</p>}
                     <h2 className="mt-3 text-xl font-bold text-white">{post.titre}</h2>
                     <p className="mt-2 line-clamp-3 text-base leading-6 text-[#B6C2D9]">{post.description}</p>
@@ -120,7 +148,9 @@ const DeveloperDashboard = () => {
                       {post.typeContrat && <span>· {post.typeContrat}</span>}
                       {post.teletravail && <span>· Télétravail possible</span>}
                     </div>
-                    <button type="button" onClick={() => navigate(`/dashboard/developer/postes/${post.id}`)} className="mt-5 rounded-xl border border-cyan-300/40 px-4 py-2 text-sm font-bold text-cyan-200 hover:bg-cyan-300/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300">Voir plus</button>
+                    {post.type === "OFFER" && (
+                      <button type="button" onClick={() => navigate(`/dashboard/developer/postes/${post.id}`)} className="mt-5 rounded-xl border border-cyan-300/40 px-4 py-2 text-sm font-bold text-cyan-200 hover:bg-cyan-300/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300">Voir plus</button>
+                    )}
                   </div>
                 </div>
               </article>

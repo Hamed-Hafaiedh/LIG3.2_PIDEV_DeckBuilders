@@ -22,6 +22,16 @@ const developerService = {
     (await api.post(`/candidatures/postes/${id}`)).data,
   getPostApplicationStatus: async (id) =>
     (await api.get(`/candidatures/postes/${id}/statut`)).data,
+  getFeed: async (params) =>
+    (await api.get("/developers/feed", { params })).data,
+  getApplications: async () =>
+    (await api.get("/candidatures/me")).data,
+  followOrganization: async (organizationId) =>
+    (await api.post(`/follows/organizations/${organizationId}`)).data,
+  unfollowOrganization: async (organizationId) =>
+    (await api.delete(`/follows/organizations/${organizationId}`)).data,
+  getFollowing: async () =>
+    (await api.get("/follows/me/following")).data,
 };
 
 export default developerService;

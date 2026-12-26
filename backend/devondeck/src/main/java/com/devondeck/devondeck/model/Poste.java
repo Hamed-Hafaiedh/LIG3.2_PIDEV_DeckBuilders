@@ -20,6 +20,7 @@ public class Poste {
     private String typeContrat;
     private String localisation;
     private boolean teletravail;
+    private StatutOffre statutOffre;
     // Les exigences sont des documents embarqués dans le poste (composition MongoDB).
     private List<ExigenceCompetence> exigences = new ArrayList<>();
 
@@ -85,6 +86,14 @@ public class Poste {
 
     public void setTeletravail(boolean teletravail) {
         this.teletravail = teletravail;
+    }
+
+    public StatutOffre getStatutOffre() {
+        return statutOffre;
+    }
+
+    public void setStatutOffre(StatutOffre statutOffre) {
+        this.statutOffre = statutOffre;
     }
 
     public List<ExigenceCompetence> getExigences() {

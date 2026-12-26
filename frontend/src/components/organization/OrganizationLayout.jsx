@@ -4,7 +4,6 @@ import {
   ChevronDown,
   LayoutDashboard,
   LogOut,
-  Newspaper,
   Users,
   UserRound,
 } from "lucide-react";
@@ -54,11 +53,6 @@ const OrganizationLayout = ({ children }) => {
       to: "/dashboard/organization/postes",
       label: "Mes offres",
       icon: BriefcaseBusiness,
-    },
-    {
-      to: "/dashboard/organization/feed",
-      label: "Fil des offres",
-      icon: Newspaper,
     },
     {
       to: "/dashboard/organization/developpeurs/recherche",
@@ -160,13 +154,6 @@ const OrganizationLayout = ({ children }) => {
             {label}
           </NavLink>
         ))}
-        <Link
-          to="/dashboard/organization/feed"
-          className="flex flex-col items-center gap-1 rounded-lg py-2 text-xs font-semibold text-slate-400"
-        >
-          <Newspaper size={20} />
-          Fil
-        </Link>
       </nav>
     </div>
   );

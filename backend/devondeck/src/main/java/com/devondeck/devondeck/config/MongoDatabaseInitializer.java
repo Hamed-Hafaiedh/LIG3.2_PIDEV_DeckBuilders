@@ -17,6 +17,9 @@ import com.devondeck.devondeck.model.StatutCompte;
 import com.devondeck.devondeck.model.TypeCompetence;
 import com.devondeck.devondeck.repository.AdministrateurRepository;
 import com.devondeck.devondeck.repository.CompetenceRepository;
+import com.devondeck.devondeck.model.Poste;
+import com.devondeck.devondeck.model.StatutOffre;
+import com.devondeck.devondeck.repository.PosteRepository;
 
 /** Crée l'admin et quelques compétences par défaut au démarrage. */
 @Component
@@ -26,6 +29,7 @@ public class MongoDatabaseInitializer {
 
     private final AdministrateurRepository administrateurRepository;
     private final CompetenceRepository competenceRepository;
+    private final PosteRepository posteRepository;
     private final PasswordEncoder passwordEncoder;
     private final String adminEmail;
     private final String adminPassword;
@@ -33,11 +37,13 @@ public class MongoDatabaseInitializer {
     public MongoDatabaseInitializer(
             AdministrateurRepository administrateurRepository,
             CompetenceRepository competenceRepository,
+            PosteRepository posteRepository,
             PasswordEncoder passwordEncoder,
             @Value("${devondeck.admin.email:}") String adminEmail,
             @Value("${devondeck.admin.password:}") String adminPassword) {
         this.administrateurRepository = administrateurRepository;
         this.competenceRepository = competenceRepository;
+        this.posteRepository = posteRepository;
         this.passwordEncoder = passwordEncoder;
         this.adminEmail = adminEmail;
         this.adminPassword = adminPassword;
@@ -48,8 +54,21 @@ public class MongoDatabaseInitializer {
         try {
             createAdminIfNeeded();
             createDefaultSkillsIfNeeded();
+            migrateExistingOffers();
         } catch (DataAccessException exception) {
             LOGGER.warn("MongoDB n'est pas disponible : initialisation reportée.");
+        }
+    }
+
+    private void migrateExistingOffers() {
+        java.util.List<Poste> offers = posteRepository.findAll();
+        java.util.List<Poste> toSave = offers.stream()
+                .filter(poste -> poste.getStatutOffre() == null)
+                .peek(poste -> poste.setStatutOffre(StatutOffre.OUVERTE))
+                .toList();
+        if (!toSave.isEmpty()) {
+            posteRepository.saveAll(toSave);
+            LOGGER.info("Migration additive: {} offres existantes marquées OUVERTE.", toSave.size());
         }
     }
 

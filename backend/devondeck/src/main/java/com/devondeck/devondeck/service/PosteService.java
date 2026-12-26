@@ -26,6 +26,7 @@ import com.devondeck.devondeck.model.Organisation;
 import com.devondeck.devondeck.model.Profil;
 import com.devondeck.devondeck.model.Poste;
 import com.devondeck.devondeck.model.StatutExigence;
+import com.devondeck.devondeck.model.StatutOffre;
 import com.devondeck.devondeck.model.Utilisateur;
 import com.devondeck.devondeck.repository.CompetenceRepository;
 import com.devondeck.devondeck.repository.PosteRepository;
@@ -270,6 +271,7 @@ public class PosteService {
         Poste poste = new Poste();
         poste.setOrganisationId(organisation.getId());
         poste.setDatePublication(LocalDateTime.now());
+        poste.setStatutOffre(StatutOffre.OUVERTE);
         updateFields(poste, titre, description, typeContrat, localisation, teletravail, exigences);
         return posteRepository.save(poste);
     }
@@ -308,6 +310,9 @@ public class PosteService {
     private void updateFields(Poste poste, String titre, String description, String typeContrat, String localisation, boolean teletravail, List<ExigenceRequest> exigences) {
         if (titre == null || titre.isBlank()) {
             throw new IllegalArgumentException("Le titre du poste est obligatoire.");
+        }
+        if (poste.getStatutOffre() == null) {
+            poste.setStatutOffre(StatutOffre.OUVERTE);
         }
         poste.setTitre(titre.trim());
         poste.setDescription(description == null ? "" : description.trim());

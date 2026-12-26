@@ -1,11 +1,11 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import PostsList from "../../pages/PostsList";
 import developerService from "../../services/developerService";
 
 vi.mock("../../services/developerService", () => ({
-  default: { getPosts: vi.fn() },
+  default: { getApplications: vi.fn() },
 }));
 
 vi.mock("../../components/common/DashboardLayout", () => ({
@@ -18,43 +18,20 @@ vi.mock("../../components/developer/DeveloperLayout", () => ({
 
 describe("PostsList", () => {
   beforeEach(() => {
-    developerService.getPosts.mockReset();
+    developerService.getApplications.mockReset();
   });
 
-  it("charge, recherche et pagine les postes", async () => {
-    developerService.getPosts
-      .mockResolvedValueOnce({
-        content: [{
-          id: "1",
-          titre: "Développeur Java",
-          description: "Spring API",
-          datePublication: "2026-01-10T12:00:00",
-          competences: ["Java"],
-        }],
-        totalPages: 2,
-      })
-      .mockResolvedValue({ content: [], totalPages: 2 });
+  it("charge les candidatures du développeur", async () => {
+    developerService.getApplications.mockResolvedValue([{
+      id: "application-1",
+      posteId: "1",
+      statut: "ENVOYEE",
+      dateCandidature: "2026-01-10T12:00:00",
+    }]);
 
     render(<MemoryRouter><PostsList /></MemoryRouter>);
 
-    expect(await screen.findByText("Développeur Java")).toBeInTheDocument();
-    fireEvent.change(screen.getByPlaceholderText("Rechercher par titre"), {
-      target: { value: "Java" },
-    });
-    fireEvent.change(screen.getByPlaceholderText("Ex. Java"), {
-      target: { value: "Spring" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
-
-    await waitFor(() => {
-      expect(developerService.getPosts).toHaveBeenCalledWith(
-        expect.objectContaining({ titre: "Java", competence: "Spring", page: 0 }),
-      );
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: "Suivant" }));
-    await waitFor(() => expect(developerService.getPosts).toHaveBeenCalledWith(
-      expect.objectContaining({ page: 1 }),
-    ));
+    expect(await screen.findByText("Offre 1")).toBeInTheDocument();
+    expect(screen.getByText(/ENVOYEE/)).toBeInTheDocument();
   });
 });

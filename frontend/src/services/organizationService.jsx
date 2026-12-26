@@ -19,6 +19,14 @@ const organizationService = {
     (await api.get("/developers/search", { params: { q: query || undefined } })).data,
   getTalents: async (params) =>
     (await api.get("/developers/talents", { params })).data,
+  getDashboard: async () =>
+    (await api.get("/organizations/dashboard")).data,
+  followOrganization: async (organizationId) =>
+    (await api.post(`/follows/organizations/${organizationId}`)).data,
+  unfollowOrganization: async (organizationId) =>
+    (await api.delete(`/follows/organizations/${organizationId}`)).data,
+  getFollowing: async () =>
+    (await api.get("/follows/me/following")).data,
 };
 
 export default organizationService;

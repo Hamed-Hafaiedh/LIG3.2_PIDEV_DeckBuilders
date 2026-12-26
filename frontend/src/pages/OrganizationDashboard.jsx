@@ -20,13 +20,14 @@ const OrganizationDashboard = () => {
   const [applicationsByPost, setApplicationsByPost] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [dashboard, setDashboard] = useState(null);
 
   const loadData = () => {
     setLoading(true);
     setError("");
-    organizationService
-      .getPostes()
-      .then(async (response) => {
+    Promise.all([organizationService.getDashboard(), organizationService.getPostes()])
+      .then(async ([dashboardResponse, response]) => {
+        setDashboard(dashboardResponse);
         const ownPostes = unwrapPostes(response);
         setPostes(ownPostes);
         const applicationEntries = await Promise.all(
@@ -49,16 +50,14 @@ const OrganizationDashboard = () => {
 
   useEffect(loadData, []);
 
-  const applicationCount = useMemo(
-    () =>
-      Object.values(applicationsByPost).reduce(
-        (total, applications) => total + applications.length,
-        0,
-      ),
-    [applicationsByPost],
-  );
+  const applicationCount =
+    dashboard?.newApplications ??
+    Object.values(applicationsByPost).reduce(
+      (total, applications) => total + applications.length,
+      0,
+    );
 
-  const activeOffers = postes.length;
+  const activeOffers = dashboard?.activeOffers ?? postes.length;
   const recentPostes = [...postes]
     .sort((a, b) => new Date(b.datePublication || 0) - new Date(a.datePublication || 0))
     .slice(0, 5);
