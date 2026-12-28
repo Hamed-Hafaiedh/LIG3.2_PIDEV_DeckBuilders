@@ -45,6 +45,19 @@ class ApiClient {
     return _handleResponse(response);
   }
 
+  Future<Map<String, dynamic>> put(
+    String path,
+    Map<String, dynamic> body, {
+    bool withToken = false,
+  }) async {
+    final response = await http.put(
+      Uri.parse('$apiBaseUrl$path'),
+      headers: await _headers(withToken: withToken),
+      body: jsonEncode(body),
+    );
+    return _handleResponse(response);
+  }
+
   Future<Map<String, dynamic>> get(
     String path, {
     bool withToken = false,
