@@ -157,56 +157,35 @@ public class PosteService {
                 .orElseThrow(() -> new IllegalArgumentException("Poste introuvable."));
         Profil profil = profilRepository.findByDeveloppeurId(developpeur.getId()).orElse(null);
 
-        Set<String> developerSkills = new HashSet<>();
-        if (profil != null) {
-            if (profil.getLangagesPrincipaux() != null) {
-                profil.getLangagesPrincipaux().forEach(skill -> developerSkills.add(normalizeSkill(skill)));
-            }
-            if (profil.getCompetencesSupplementaires() != null) {
-                profil.getCompetencesSupplementaires().forEach(skill -> developerSkills.add(normalizeSkill(skill)));
-            }
-        }
+        MatchingCalculator.Calcul calcul =
+                MatchingCalculator.calculer(profil, poste, competenceRepository);
 
         List<SkillGapDTO.SkillGapItemDTO> matched = new ArrayList<>();
         List<SkillGapDTO.SkillGapItemDTO> missing = new ArrayList<>();
-        List<ExigenceCompetence> requirements = poste.getExigences() == null
-                ? List.of()
-                : poste.getExigences();
 
-        int totalWeight = 0;
-        int matchedWeight = 0;
-        for (ExigenceCompetence requirement : requirements) {
-            Competence competence = competenceRepository.findById(requirement.getCompetenceId()).orElse(null);
-            String name = competence == null ? null : competence.getNom();
-            int weight = requirement.getPoids() == null ? 1 : requirement.getPoids();
-            totalWeight += weight;
+        for (MatchingCalculator.Detail detail : calcul.details()) {
 
-            SkillGapDTO.SkillGapItemDTO item = new SkillGapDTO.SkillGapItemDTO(
-                    requirement.getCompetenceId(),
-                    name,
-                    requirement.getStatut() == null ? null : requirement.getStatut().name(),
-                    requirement.getPoids());
+            SkillGapDTO.SkillGapItemDTO item =
+                    new SkillGapDTO.SkillGapItemDTO(
+                            detail.competenceId(),
+                            detail.nom(),
+                            detail.statut(),
+                            detail.poidsOriginal());
 
-            if (name != null && developerSkills.contains(normalizeSkill(name))) {
+            if (detail.acquise()) {
                 matched.add(item);
-                matchedWeight += weight;
             } else {
                 missing.add(item);
             }
         }
 
-        int percentage = totalWeight == 0 ? 100 : Math.round(matchedWeight * 100f / totalWeight);
         return new SkillGapDTO(
                 posteId,
-                requirements.size(),
+                calcul.details().size(),
                 matched.size(),
-                percentage,
+                calcul.pourcentage(),
                 matched,
                 missing);
-    }
-
-    private String normalizeSkill(String skill) {
-        return skill == null ? "" : skill.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
     private PosteDetailDTO toDetail(Poste poste) {
