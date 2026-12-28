@@ -57,6 +57,10 @@ public class SecurityConfig {
                         .requestMatchers("/organization/**").hasRole("ORGANIZATION")
                         .requestMatchers("/organisations/**").hasRole("ORGANIZATION")
                         .requestMatchers(HttpMethod.POST, "/postes").hasRole("ORGANIZATION")
+
+                        // DOD-228 : Matching reserve aux developpeurs.
+                        .requestMatchers(HttpMethod.GET, "/postes/*/matching").hasRole("DEVELOPER")
+
                         .requestMatchers("/auth/me").authenticated()
                         .anyRequest().permitAll())
                 .exceptionHandling(exception -> exception
