@@ -1,4 +1,4 @@
-class User {
+class Utilisateur {
   final String id;
   final String email;
   final String role;
@@ -7,7 +7,7 @@ class User {
   final String? adresse;
   final String? ville;
 
-  const User({
+  const Utilisateur({
     required this.id,
     required this.email,
     required this.role,
@@ -17,8 +17,8 @@ class User {
     this.ville,
   });
 
-  factory User.fromJson(Map<String, dynamic> json) {
-    return User(
+  factory Utilisateur.fromJson(Map<String, dynamic> json) {
+    return Utilisateur(
       id: json['id']?.toString() ?? '',
       email: json['email']?.toString() ?? '',
       role: json['role']?.toString() ?? '',
@@ -34,3 +34,7 @@ class User {
     return name.isEmpty ? email : name;
   }
 }
+
+/// Compatibilité temporaire avec les anciens tests mobiles.
+@Deprecated('Utilisez Utilisateur.')
+typedef User = Utilisateur;
