@@ -1,82 +1,45 @@
 import 'package:flutter/material.dart';
 
-import 'models/user.dart';
-import 'screens/home_page.dart';
-import 'screens/login_page.dart';
-import 'services/api_client.dart';
-import 'services/auth_service.dart';
+import 'router/app_router.dart';
+import 'theme/app_theme.dart';
 
 void main() {
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'DevOnDeck',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
-        useMaterial3: true,
-      ),
-      home: const AuthGate(),
-    );
-  }
+  State<MyApp> createState() => _MyAppState();
 }
 
-class AuthGate extends StatefulWidget {
-  const AuthGate({super.key});
-
-  @override
-  State<AuthGate> createState() => _AuthGateState();
-}
-
-class _AuthGateState extends State<AuthGate> {
-  final _authService = AuthService();
-  bool _loading = true;
-  User? _user;
-  String? _accessError;
+class _MyAppState extends State<MyApp> {
+  late final AuthController _auth;
+  late final router = createAppRouter(_auth);
 
   @override
   void initState() {
     super.initState();
-    _restoreSession();
+    _auth = AuthController();
+    // La route /loading reste visible pendant la restauration de session.
+    _auth.restoreSession();
   }
 
-  Future<void> _restoreSession() async {
-    try {
-      if (await _authService.hasToken()) {
-        _user = await _authService.getCurrentUser();
-      }
-    } on ApiException catch (error) {
-      if (error.statusCode == 403) {
-        _accessError = error.message;
-      }
-      try {
-        await _authService.logout();
-      } catch (_) {
-        // Le token sera ignoré si le stockage sécurisé n’est pas disponible.
-      }
-    } catch (_) {
-      try {
-        await _authService.logout();
-      } catch (_) {
-        // Le token sera ignoré si le stockage sécurisé n’est pas disponible.
-      }
-    }
-    if (mounted) setState(() => _loading = false);
+  @override
+  void dispose() {
+    router.dispose();
+    _auth.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-    return _user == null
-        ? LoginPage(errorMessage: _accessError)
-        : HomePage(user: _user!);
+    return MaterialApp.router(
+      title: 'DevOnDeck',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      routerConfig: router,
+    );
   }
 }

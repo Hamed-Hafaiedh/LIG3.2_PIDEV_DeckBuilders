@@ -6,9 +6,10 @@ import 'login_page.dart';
 
 class RegisterPage extends StatefulWidget {
   final AuthService authService;
+  final ValueChanged<String>? onRegistered;
 
-  RegisterPage({super.key, AuthService? authService})
-      : authService = authService ?? AuthService();
+  RegisterPage({super.key, AuthService? authService, this.onRegistered})
+    : authService = authService ?? AuthService();
 
   @override
   State<RegisterPage> createState() => _RegisterPageState();
@@ -44,9 +45,8 @@ class _RegisterPageState extends State<RegisterPage> {
     super.dispose();
   }
 
-  String? _required(String? value, String label) {
-    return value == null || value.trim().isEmpty ? '$label est requis.' : null;
-  }
+  String? _required(String? value, String label) =>
+      value == null || value.trim().isEmpty ? '$label est requis.' : null;
 
   Future<void> _register() async {
     if (!_formKey.currentState!.validate()) return;
@@ -54,7 +54,6 @@ class _RegisterPageState extends State<RegisterPage> {
       _loading = true;
       _error = null;
     });
-
     try {
       await widget.authService.registerDeveloper(
         nom: _nom.text,
@@ -65,6 +64,11 @@ class _RegisterPageState extends State<RegisterPage> {
         password: _password.text,
       );
       if (!mounted) return;
+      const message = 'Compte créé avec succès. Connectez-vous.';
+      if (widget.onRegistered != null) {
+        widget.onRegistered!(message);
+        return;
+      }
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
@@ -89,82 +93,138 @@ class _RegisterPageState extends State<RegisterPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Créer un compte')),
       body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.all(24),
-            children: [
-              const Text('Inscription développeur',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 20),
-              if (_error != null) ...[
-                Text(_error!, style: const TextStyle(color: Colors.red)),
-                const SizedBox(height: 12),
-              ],
-              _field(_nom, 'Nom'),
-              _field(_prenom, 'Prénom'),
-              _field(_email, 'Adresse e-mail', email: true),
-              _field(_adresse, 'Adresse'),
-              _field(_ville, 'Ville'),
-              _field(_password, 'Mot de passe',
-                  password: !_showPassword,
-                  suffixIcon: IconButton(
-                    onPressed: () {
-                      setState(() => _showPassword = !_showPassword);
-                    },
-                    icon: Icon(_showPassword
-                        ? Icons.visibility_off
-                        : Icons.visibility),
-                    tooltip: _showPassword
-                        ? 'Masquer le mot de passe'
-                        : 'Afficher le mot de passe',
-                  ),
-                  validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Le mot de passe est requis.';
-                }
-                if (value.length < 6) return 'Minimum 6 caractères.';
-                return null;
-              }),
-              _field(_confirmation, 'Confirmer le mot de passe',
-                  password: !_showConfirmation,
-                  suffixIcon: IconButton(
-                    onPressed: () {
-                      setState(() => _showConfirmation = !_showConfirmation);
-                    },
-                    icon: Icon(_showConfirmation
-                        ? Icons.visibility_off
-                        : Icons.visibility),
-                    tooltip: _showConfirmation
-                        ? 'Masquer le mot de passe'
-                        : 'Afficher le mot de passe',
-                  ),
-                  validator: (value) {
-                if (value != _password.text) {
-                  return 'Les mots de passe sont différents.';
-                }
-                return null;
-              }),
-              const SizedBox(height: 8),
-              FilledButton(
-                onPressed: _loading ? null : _register,
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: _loading
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Créer mon compte'),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: const Color(0x1A67E8F9),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Icon(
+                        Icons.code_rounded,
+                        size: 34,
+                        color: Color(0xFF67E8F9),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    const Text(
+                      'Inscription développeur',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Créez votre compte et commencez à construire votre profil professionnel.',
+                      style: TextStyle(
+                        fontSize: 15,
+                      color: Color(0xFFB6C2D9),
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    if (_error != null) ...[
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFEEEE),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.error_outline,
+                              color: Color(0xFFD14343),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                _error!,
+                                style: const TextStyle(
+                                  color: Color(0xFFB32D2D),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    _field(_nom, 'Nom'),
+                    _field(_prenom, 'Prénom'),
+                    _field(_email, 'Adresse e-mail', email: true),
+                    _field(_adresse, 'Adresse'),
+                    _field(_ville, 'Ville'),
+                    _field(
+                      _password,
+                      'Mot de passe',
+                      password: !_showPassword,
+                      suffixIcon: _passwordIcon(true),
+                    ),
+                    _field(
+                      _confirmation,
+                      'Confirmer le mot de passe',
+                      password: !_showConfirmation,
+                      suffixIcon: _passwordIcon(false),
+                      validator: (value) {
+                        if (value != _password.text) {
+                          return 'Les mots de passe sont différents.';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    FilledButton.icon(
+                      onPressed: _loading ? null : _register,
+                      icon: _loading
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.arrow_forward_rounded),
+                      label: Text(
+                        _loading ? 'Création en cours...' : 'Créer mon compte',
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
+
+  Widget _passwordIcon(bool firstPassword) => IconButton(
+    onPressed: () => setState(() {
+      if (firstPassword) {
+        _showPassword = !_showPassword;
+      } else {
+        _showConfirmation = !_showConfirmation;
+      }
+    }),
+    icon: Icon(
+      (firstPassword ? _showPassword : _showConfirmation)
+          ? Icons.visibility_off_outlined
+          : Icons.visibility_outlined,
+    ),
+  );
 
   Widget _field(
     TextEditingController controller,
@@ -182,17 +242,29 @@ class _RegisterPageState extends State<RegisterPage> {
         obscureText: password,
         decoration: InputDecoration(
           labelText: label,
-          border: const OutlineInputBorder(),
+          prefixIcon: Icon(_iconFor(label)),
           suffixIcon: suffixIcon,
         ),
-        validator: validator ??
+        validator:
+            validator ??
             (value) {
               final error = _required(value, label);
               if (error != null) return error;
               if (email && !value!.contains('@')) return 'E-mail invalide.';
+              if (label == 'Mot de passe' && value!.length < 6) {
+                return 'Minimum 6 caractères.';
+              }
               return null;
             },
       ),
     );
+  }
+
+  IconData _iconFor(String label) {
+    if (label == 'Adresse e-mail') return Icons.mail_outline;
+    if (label == 'Adresse') return Icons.home_outlined;
+    if (label == 'Ville') return Icons.location_on_outlined;
+    if (label.contains('Mot de passe')) return Icons.lock_outline;
+    return Icons.person_outline;
   }
 }

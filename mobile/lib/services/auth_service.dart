@@ -3,7 +3,7 @@ import 'api_client.dart';
 
 const mobileDeveloperOnlyMessage = 'Application réservée aux développeurs';
 
-void ensureDeveloper(User user) {
+void ensureDeveloper(Utilisateur user) {
   if (user.role.toLowerCase() != 'developer') {
     throw const ApiException(mobileDeveloperOnlyMessage, statusCode: 403);
   }
@@ -22,21 +22,21 @@ class AuthService {
     required String ville,
     required String password,
   }) async {
-    await api.post('/auth/register/developer', {
+    await api.post('/auth/inscription/developpeur', {
       'nom': nom.trim(),
       'prenom': prenom.trim(),
       'email': email.trim(),
       'adresse': adresse.trim(),
       'ville': ville.trim(),
-      'password': password,
+      'motDePasse': password,
     });
   }
 
-  Future<User> login(String email, String password) async {
+  Future<Utilisateur> login(String email, String password) async {
     final data = await api.post('/auth/login', {
       'email': email.trim(),
       'password': password,
-    });
+    }, mobileClient: true);
 
     final token = data['token']?.toString();
     final userData = data['user'];
@@ -44,7 +44,7 @@ class AuthService {
       throw const ApiException('Réponse de connexion invalide.');
     }
 
-    final user = User.fromJson(Map<String, dynamic>.from(userData));
+    final user = Utilisateur.fromJson(Map<String, dynamic>.from(userData));
     try {
       ensureDeveloper(user);
     } on ApiException {
@@ -56,9 +56,9 @@ class AuthService {
     return user;
   }
 
-  Future<User> getCurrentUser() async {
+  Future<Utilisateur> getCurrentUser() async {
     final data = await api.get('/auth/me', withToken: true);
-    final user = User.fromJson(data);
+    final user = Utilisateur.fromJson(data);
     try {
       ensureDeveloper(user);
     } on ApiException {
