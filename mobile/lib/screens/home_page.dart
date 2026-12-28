@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/user.dart';
 import '../services/auth_service.dart';
 import 'login_page.dart';
+import 'postes_list_page.dart';
 
 class HomePage extends StatelessWidget {
   final User user;
@@ -42,13 +43,28 @@ class HomePage extends StatelessWidget {
             children: [
               const Icon(Icons.account_circle, size: 80, color: Colors.indigo),
               const SizedBox(height: 16),
-              Text('Bienvenue ${user.displayName}',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                  textAlign: TextAlign.center),
+              Text(
+                'Bienvenue ${user.displayName}',
+                style: Theme.of(context).textTheme.headlineSmall,
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 8),
               Text(user.email),
               const SizedBox(height: 24),
               const Text('Session active'),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PostesListPage(user: user),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.work_outline),
+                label: const Text('Consulter les offres de poste'),
+              ),
             ],
           ),
         ),
