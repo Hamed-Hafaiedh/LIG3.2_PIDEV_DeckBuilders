@@ -22,13 +22,13 @@ class AuthService {
     required String ville,
     required String password,
   }) async {
-    await api.post('/auth/inscription/developpeur', {
+    await api.post('/auth/register/developer', {
       'nom': nom.trim(),
       'prenom': prenom.trim(),
       'email': email.trim(),
       'adresse': adresse.trim(),
       'ville': ville.trim(),
-      'motDePasse': password,
+      'password': password,
     });
   }
 

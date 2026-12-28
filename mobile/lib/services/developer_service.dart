@@ -12,7 +12,7 @@ class DeveloperService {
     required String adresse,
     required String ville,
   }) {
-    return api.put('/developpeurs/me', {
+    return api.put('/developpeurs/me/profil', {
       'nom': nom.trim(),
       'prenom': prenom.trim(),
       'adresse': adresse.trim(),
@@ -135,7 +135,7 @@ class DeveloperService {
 
   Future<Candidature> apply(String id) async {
     final data = await api.post(
-      '/postes/$id/candidatures',
+      '/candidatures/postes/$id',
       {},
       withToken: true,
     );
@@ -157,7 +157,7 @@ class DeveloperService {
 
   Future<List<Candidature>> getApplications() async {
     final data = await api.getData(
-      '/developpeurs/me/candidatures',
+      '/candidatures/me',
       withToken: true,
     );
     final items = data is List ? data : (data is Map ? data['content'] : null);
