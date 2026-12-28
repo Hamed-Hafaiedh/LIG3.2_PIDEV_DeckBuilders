@@ -2,6 +2,8 @@ package com.devondeck.devondeck.controller;
 
 import java.util.Map;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.devondeck.devondeck.service.AuthService;
@@ -29,16 +32,29 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
-        AuthService.LoginResponse response = authService.login(request.email(), request.password());
+    public ResponseEntity<?> login(
+            @Valid @RequestBody LoginRequest request,
+            @RequestHeader(value = "X-Client", required = false) String client) {
+        AuthService.LoginResponse response;
+        try {
+            response = authService.login(request.email(), request.password());
+        } catch (AuthService.CompteSuspenduException exception) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                    "message", exception.getMessage()));
+        }
         if (response == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
                     "message", "Identifiants incorrects."));
         }
+        if ("mobile".equalsIgnoreCase(client)
+                && "organization".equalsIgnoreCase(response.user().role())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                    "message", "Application réservée aux développeurs."));
+        }
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/register/developer")
+    @PostMapping({"/register/developer", "/inscription/developpeur"})
     public ResponseEntity<?> registerDeveloper(@Valid @RequestBody DeveloperRegisterRequest request) {
         AuthService.UserResponse user = authService.registerDeveloper(
                 request.nom(), request.prenom(), request.email(), request.adresse(), request.ville(), request.password());
@@ -84,7 +100,9 @@ public class AuthController {
 
     public record LoginRequest(
             @NotBlank @Email String email,
-            @NotBlank String password) {
+            @NotBlank
+            @JsonAlias("motDePasse")
+            String password) {
     }
 
     public record EmailRequest(@NotBlank @Email String email) {
@@ -96,7 +114,9 @@ public class AuthController {
             @NotBlank @Email String email,
             @NotBlank String adresse,
             @NotBlank String ville,
-            @NotBlank @Size(min = 6) String password) {
+            @NotBlank @Size(min = 6)
+            @JsonAlias({"password", "motDePasse"})
+            String password) {
     }
 
     public record OrganizationRegisterRequest(

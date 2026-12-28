@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import com.devondeck.devondeck.model.Candidature;
 import com.devondeck.devondeck.model.Developpeur;
@@ -13,18 +15,21 @@ import com.devondeck.devondeck.model.StatutCandidature;
 import com.devondeck.devondeck.repository.CandidatureRepository;
 import com.devondeck.devondeck.repository.PosteRepository;
 import com.devondeck.devondeck.repository.UtilisateurRepository;
+import com.devondeck.devondeck.repository.ProfilRepository;
 
 @Service
 public class CandidatureService {
     private final CandidatureRepository candidatureRepository;
     private final PosteRepository posteRepository;
     private final UtilisateurRepository utilisateurRepository;
+    private final ProfilRepository profilRepository;
 
     public CandidatureService(CandidatureRepository candidatureRepository, PosteRepository posteRepository,
-            UtilisateurRepository utilisateurRepository) {
+            UtilisateurRepository utilisateurRepository, ProfilRepository profilRepository) {
         this.candidatureRepository = candidatureRepository;
         this.posteRepository = posteRepository;
         this.utilisateurRepository = utilisateurRepository;
+        this.profilRepository = profilRepository;
     }
 
     public Candidature postuler(String email, String posteId) {
@@ -34,6 +39,9 @@ public class CandidatureService {
         if (!posteRepository.existsById(posteId)) {
             throw new IllegalArgumentException("Poste introuvable.");
         }
+        if (profilRepository.findByDeveloppeurId(developpeur.getId()).isEmpty()) {
+            throw new IllegalArgumentException("Vous devez créer votre profil professionnel avant de postuler.");
+        }
         if (candidatureRepository.findByPosteIdAndDeveloppeurId(posteId, developpeur.getId()).isPresent()) {
             throw new IllegalArgumentException("Vous avez déjà postulé à cette offre.");
         }
@@ -41,7 +49,7 @@ public class CandidatureService {
         candidature.setPosteId(posteId);
         candidature.setDeveloppeurId(developpeur.getId());
         candidature.setDateCandidature(LocalDateTime.now());
-        candidature.setStatut(StatutCandidature.ENVOYEE);
+        candidature.setStatut(StatutCandidature.EN_ATTENTE);
         return candidatureRepository.save(candidature);
     }
 
@@ -58,6 +66,13 @@ public class CandidatureService {
                 .filter(Developpeur.class::isInstance).map(Developpeur.class::cast)
                 .orElseThrow(() -> new IllegalArgumentException("Seul un développeur peut consulter ses candidatures."));
         return candidatureRepository.findByDeveloppeurIdOrderByDateCandidatureDesc(developpeur.getId());
+    }
+
+    public Page<Candidature> mesCandidatures(String email, Pageable pageable) {
+        Developpeur developpeur = utilisateurRepository.findByEmail(email)
+                .filter(Developpeur.class::isInstance).map(Developpeur.class::cast)
+                .orElseThrow(() -> new IllegalArgumentException("Seul un développeur peut consulter ses candidatures."));
+        return candidatureRepository.findByDeveloppeurId(developpeur.getId(), pageable);
     }
 
     public List<Candidature> candidaturesPourPoste(String email, String posteId) {

@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import com.devondeck.devondeck.dto.PosteDetailDTO;
 import com.devondeck.devondeck.dto.PosteResumeDTO;
 import com.devondeck.devondeck.dto.SkillGapDTO;
+import com.devondeck.devondeck.dto.MatchingDTO;
 import com.devondeck.devondeck.model.Competence;
 import com.devondeck.devondeck.model.Developpeur;
 import com.devondeck.devondeck.model.ExigenceCompetence;
@@ -203,6 +204,46 @@ public class PosteService {
                 percentage,
                 matched,
                 missing);
+    }
+
+    public MatchingDTO getMatching(String email, String posteId) {
+        if (profilRepository == null) {
+            throw new IllegalArgumentException("Le service de profil est indisponible.");
+        }
+        Utilisateur utilisateur = utilisateurRepository.findByEmail(email).orElse(null);
+        if (!(utilisateur instanceof Developpeur developpeur)) {
+            throw new IllegalArgumentException("Seul un développeur peut consulter le matching.");
+        }
+        Poste poste = posteRepository.findById(posteId)
+                .orElseThrow(() -> new IllegalArgumentException("Poste introuvable."));
+        Profil profil = profilRepository.findByDeveloppeurId(developpeur.getId()).orElse(null);
+        if (profil == null || (safeSkills(profil.getLangagesPrincipaux()).isEmpty()
+                && safeSkills(profil.getCompetencesSupplementaires()).isEmpty())) {
+            throw new IllegalArgumentException("Profil incomplet : ajoutez au moins une compétence.");
+        }
+
+        Set<String> skills = new HashSet<>();
+        safeSkills(profil.getLangagesPrincipaux()).forEach(skill -> skills.add(normalizeSkill(skill)));
+        safeSkills(profil.getCompetencesSupplementaires()).forEach(skill -> skills.add(normalizeSkill(skill)));
+        List<MatchingDTO.DetailCompetence> details = new ArrayList<>();
+        int total = 0;
+        int matched = 0;
+        for (ExigenceCompetence requirement : poste.getExigences() == null ? List.<ExigenceCompetence>of() : poste.getExigences()) {
+            Competence competence = competenceRepository.findById(requirement.getCompetenceId()).orElse(null);
+            String name = competence == null ? requirement.getCompetenceId() : competence.getNom();
+            int weight = requirement.getPoids() == null ? (requirement.getStatut() == StatutExigence.OBLIGATOIRE ? 2 : 1) : requirement.getPoids();
+            boolean hasSkill = skills.contains(normalizeSkill(name));
+            total += weight;
+            if (hasSkill) matched += weight;
+            details.add(new MatchingDTO.DetailCompetence(name, hasSkill, weight,
+                    requirement.getStatut() == null ? "" : requirement.getStatut().name()));
+        }
+        int percentage = total == 0 ? 100 : Math.round(matched * 100f / total);
+        return new MatchingDTO(percentage, LocalDateTime.now(), details);
+    }
+
+    private List<String> safeSkills(List<String> skills) {
+        return skills == null ? List.of() : skills;
     }
 
     private String normalizeSkill(String skill) {

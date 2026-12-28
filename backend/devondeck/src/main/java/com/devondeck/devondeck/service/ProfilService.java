@@ -48,7 +48,8 @@ public class ProfilService {
      */
     public ProfilResponse getProfil(String email) {
         Developpeur developpeur = findDeveloppeurByEmail(email);
-        Profil profil = findOrCreateProfil(developpeur.getId());
+        Profil profil = profilRepository.findByDeveloppeurId(developpeur.getId())
+                .orElseThrow(() -> new ProfilNotFoundException("Profil professionnel introuvable."));
         return toProfilResponse(developpeur, profil);
     }
 
@@ -62,6 +63,24 @@ public class ProfilService {
                         competence.getNom(),
                         competence.getType()))
                 .toList();
+    }
+
+    public List<CompetenceDto> getCatalogueCompetences(TypeCompetence type) {
+        return (type == null ? competenceRepository.findAll() : competenceRepository.findByType(type))
+                .stream()
+                .map(competence -> new CompetenceDto(
+                        competence.getId(), competence.getNom(), competence.getType()))
+                .toList();
+    }
+
+    public ProfilResponse creerProfil(String email) {
+        Developpeur developpeur = findDeveloppeurByEmail(email);
+        if (profilRepository.findByDeveloppeurId(developpeur.getId()).isPresent()) {
+            throw new ProfilAlreadyExistsException("Le profil professionnel existe déjà.");
+        }
+        Profil profil = new Profil();
+        profil.setDeveloppeurId(developpeur.getId());
+        return toProfilResponse(developpeur, profilRepository.save(profil));
     }
 
     /**
@@ -255,5 +274,11 @@ public class ProfilService {
 
     private List<String> safeList(List<String> values) {
         return values == null ? List.of() : values;
+    }
+
+    public static class ProfilAlreadyExistsException extends RuntimeException {
+        public ProfilAlreadyExistsException(String message) {
+            super(message);
+        }
     }
 }

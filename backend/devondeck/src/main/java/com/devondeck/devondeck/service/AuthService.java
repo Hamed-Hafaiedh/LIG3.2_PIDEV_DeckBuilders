@@ -44,17 +44,23 @@ public class AuthService {
 
         Administrateur admin = administrateurRepository.findByEmail(normalizedEmail).orElse(null);
         if (admin != null) {
-            if (!isValidPassword(admin.getMotDePasse(), password)
-                    || admin.getStatut() != StatutCompte.ACTIF) {
+            if (admin.getStatut() != StatutCompte.ACTIF) {
+                throw new CompteSuspenduException();
+            }
+            if (!isValidPassword(admin.getMotDePasse(), password)) {
                 return null;
             }
             return createLoginResponse(toUserResponse(admin));
         }
 
         Utilisateur utilisateur = utilisateurRepository.findByEmail(normalizedEmail).orElse(null);
-        if (utilisateur == null
-                || utilisateur.getStatut() != StatutCompte.ACTIF
-                || !isValidPassword(utilisateur.getMotDePasse(), password)) {
+        if (utilisateur == null) {
+            return null;
+        }
+        if (utilisateur.getStatut() != StatutCompte.ACTIF) {
+            throw new CompteSuspenduException();
+        }
+        if (!isValidPassword(utilisateur.getMotDePasse(), password)) {
             return null;
         }
 
@@ -78,10 +84,6 @@ public class AuthService {
         developer.setPrenom(prenom.trim());
         fillCommonFields(developer, normalizedEmail, adresse, ville, password);
         Developpeur saved = utilisateurRepository.save(developer);
-
-        Profil profile = new Profil();
-        profile.setDeveloppeurId(saved.getId());
-        profilRepository.save(profile);
 
         return toUserResponse(saved);
     }
@@ -203,5 +205,11 @@ public class AuthService {
             String bio,
             List<String> languages,
             List<String> skills) {
+    }
+
+    public static class CompteSuspenduException extends RuntimeException {
+        public CompteSuspenduException() {
+            super("Ce compte est suspendu.");
+        }
     }
 }

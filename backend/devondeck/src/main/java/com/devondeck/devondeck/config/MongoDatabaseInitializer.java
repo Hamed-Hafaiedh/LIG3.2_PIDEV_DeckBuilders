@@ -1,6 +1,8 @@
 package com.devondeck.devondeck.config;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -87,11 +89,32 @@ public class MongoDatabaseInitializer {
     }
 
     private void createDefaultSkillsIfNeeded() {
-        if (competenceRepository.count() > 0) {
-            return;
+        Map<String, TypeCompetence> knownTypes = Map.ofEntries(
+                Map.entry("java", TypeCompetence.LANGAGE),
+                Map.entry("python", TypeCompetence.LANGAGE),
+                Map.entry("javascript", TypeCompetence.LANGAGE),
+                Map.entry("js", TypeCompetence.LANGAGE),
+                Map.entry("typescript", TypeCompetence.LANGAGE),
+                Map.entry("go", TypeCompetence.LANGAGE),
+                Map.entry("c#", TypeCompetence.LANGAGE),
+                Map.entry("react", TypeCompetence.BIBLIOTHEQUE),
+                Map.entry("html", TypeCompetence.BIBLIOTHEQUE),
+                Map.entry("css", TypeCompetence.BIBLIOTHEQUE),
+                Map.entry("spring boot", TypeCompetence.FRAMEWORK),
+                Map.entry("tailwind css", TypeCompetence.BIBLIOTHEQUE),
+                Map.entry("junit", TypeCompetence.BIBLIOTHEQUE));
+
+        List<Competence> existing = competenceRepository.findAll();
+        List<Competence> skillsToUpdate = existing.stream()
+                .filter(skill -> skill.getType() == null && skill.getNom() != null)
+                .filter(skill -> knownTypes.containsKey(skill.getNom().trim().toLowerCase(Locale.ROOT)))
+                .peek(skill -> skill.setType(knownTypes.get(skill.getNom().trim().toLowerCase(Locale.ROOT))))
+                .toList();
+        if (!skillsToUpdate.isEmpty()) {
+            competenceRepository.saveAll(skillsToUpdate);
         }
 
-        List<Competence> skills = List.of(
+        List<Competence> defaultSkills = List.of(
                 skill("Java", TypeCompetence.LANGAGE),
                 skill("Python", TypeCompetence.LANGAGE),
                 skill("JavaScript", TypeCompetence.LANGAGE),
@@ -100,8 +123,23 @@ public class MongoDatabaseInitializer {
                 skill("React", TypeCompetence.BIBLIOTHEQUE),
                 skill("Tailwind CSS", TypeCompetence.BIBLIOTHEQUE),
                 skill("JUnit", TypeCompetence.BIBLIOTHEQUE));
-        competenceRepository.saveAll(skills);
-        LOGGER.info("Catalogue initial de {} compétences créé.", skills.size());
+        List<Competence> missingSkills = defaultSkills.stream()
+                .filter(defaultSkill -> existing.stream()
+                        .noneMatch(skill -> normalizeSkillName(skill.getNom())
+                                .equals(normalizeSkillName(defaultSkill.getNom()))))
+                .toList();
+        if (!missingSkills.isEmpty()) {
+            competenceRepository.saveAll(missingSkills);
+            LOGGER.info("Ajout de {} compétences par défaut au catalogue.", missingSkills.size());
+        }
+    }
+
+    private String normalizeSkillName(String name) {
+        if (name == null) {
+            return "";
+        }
+        String normalized = name.trim().toLowerCase(Locale.ROOT);
+        return "js".equals(normalized) ? "javascript" : normalized;
     }
 
     private Competence skill(String name, TypeCompetence type) {
