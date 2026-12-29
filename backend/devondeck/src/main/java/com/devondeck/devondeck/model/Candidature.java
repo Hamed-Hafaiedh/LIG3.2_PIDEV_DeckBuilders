@@ -19,5 +19,5 @@ public class Candidature {
     private String posteId;
     private String developpeurId;
     private LocalDateTime dateCandidature;
-    private StatutCandidature statut = StatutCandidature.ENVOYEE;
+    private StatutCandidature statut = StatutCandidature.EN_ATTENTE;
 }
