@@ -87,21 +87,6 @@ public class PosteController {
         }
     }
 
-    @GetMapping("/postes/{id}/matching")
-    public ResponseEntity<?> getMatching(Authentication authentication, @PathVariable String id) {
-        if (authentication == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("message", "Authentification requise."));
-        }
-        try {
-            return ResponseEntity.ok(posteService.getMatching(authentication.getName(), id));
-        } catch (IllegalArgumentException exception) {
-            HttpStatus status = "Poste introuvable.".equals(exception.getMessage())
-                    ? HttpStatus.NOT_FOUND : HttpStatus.BAD_REQUEST;
-            return ResponseEntity.status(status).body(Map.of("message", exception.getMessage()));
-        }
-    }
-
     @GetMapping("/organization/skills")
     public Map<String, List<PosteService.SkillView>> getSkills() {
 

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../models/developer_models.dart';
 import '../services/api_client.dart';
 import '../services/developer_service.dart';
+import '../widgets/matching_card.dart';
+import '../services/matching_service.dart';
 
 class JobDetailPage extends StatefulWidget {
   final String jobId;
@@ -18,18 +20,19 @@ class JobDetailPage extends StatefulWidget {
 class _JobDetailPageState extends State<JobDetailPage> {
   Poste? _job;
   Candidature? _application;
-  ResultatMatching? _matching;
+  bool _showMatching = false;
   SkillGap? _gap;
   bool _loading = true;
   bool _applicationLoading = true;
   bool _savingApplication = false;
-  bool _matchingLoading = false;
+  late final MatchingService _matchingService;
   bool _gapLoading = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
+    _matchingService = MatchingService(api: widget.service.api);
     _load();
   }
 
@@ -94,18 +97,6 @@ class _JobDetailPageState extends State<JobDetailPage> {
       if (mounted) _message(error.message);
     } finally {
       if (mounted) setState(() => _savingApplication = false);
-    }
-  }
-
-  Future<void> _loadMatching() async {
-    setState(() => _matchingLoading = true);
-    try {
-      final result = await widget.service.getMatching(widget.jobId);
-      if (mounted) setState(() => _matching = result);
-    } on ApiException catch (error) {
-      if (mounted) _message(error.message);
-    } finally {
-      if (mounted) setState(() => _matchingLoading = false);
     }
   }
 
@@ -225,9 +216,9 @@ class _JobDetailPageState extends State<JobDetailPage> {
         children: [
           Expanded(
             child: OutlinedButton.icon(
-              onPressed: _matchingLoading ? null : _loadMatching,
+              onPressed: () => setState(() => _showMatching = !_showMatching),
               icon: const Icon(Icons.speed_outlined),
-              label: Text(_matchingLoading ? 'Calcul...' : 'Matching'),
+              label: const Text('Matching'),
             ),
           ),
           const SizedBox(width: 10),
@@ -240,42 +231,10 @@ class _JobDetailPageState extends State<JobDetailPage> {
           ),
         ],
       ),
-      if (_matching != null) _matchingCard(_matching!),
+      if (_showMatching)
+        MatchingCard(posteId: widget.jobId, service: _matchingService),
       if (_gap != null) _gapCard(_gap!),
     ],
-  );
-
-  Widget _matchingCard(ResultatMatching result) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Matching : ${result.percentage}%',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 10),
-          LinearProgressIndicator(
-            value: (result.percentage.clamp(0, 100) / 100).toDouble(),
-          ),
-          const SizedBox(height: 12),
-          ...result.details.map(
-            (item) => ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                item.matched ? Icons.check_circle : Icons.cancel,
-                color: item.matched ? Colors.green : Colors.red,
-              ),
-              title: Text(item.name),
-              subtitle: Text(item.status),
-              trailing: Text('x${item.weight}'),
-            ),
-          ),
-        ],
-      ),
-    ),
   );
 
   Widget _gapCard(SkillGap gap) => Card(

@@ -202,7 +202,7 @@ class DetailCompetence {
   factory DetailCompetence.fromJson(Map<String, dynamic> json) =>
       DetailCompetence(
         _string(json['competence']),
-        _bool(json['possede']),
+        _bool(json['acquise'] ?? json['possede']),
         statut: _string(json['statut']),
         poids: _int(json['poids'], 1),
       );
